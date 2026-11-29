@@ -2912,16 +2912,84 @@ def generate_delta_html(current_char_data, previous_char_data, current_inv, prev
         <p class="no-changes">No inventory changes detected.</p>
 """
     
+    # Merge visibility-recovered tracked acquisitions attributed to this export date.
+    recovered_tracked_by_char: dict = {}
+    recovery_date = current_date
+    if not recovery_date and observed_at:
+        if hasattr(observed_at, "strftime"):
+            recovery_date = observed_at.strftime("%Y-%m-%d")
+        else:
+            recovery_date = str(observed_at)[:10]
+    if recovery_date and base_dir:
+        try:
+            from visibility_recovery import recovered_adds_by_date, recovery_enabled
+
+            if recovery_enabled():
+                from visibility_recovery import recovery_attribution_tooltip
+
+                snap = os.path.join(base_dir, "delta_snapshots") if not base_dir.endswith("delta_snapshots") else base_dir
+                for char_name, rows in recovered_adds_by_date(snap, recovery_date).items():
+                    for ev in rows:
+                        iid = str(ev.get("i") or "")
+                        if not iid or iid not in tracked_ids:
+                            continue
+                        bucket = recovered_tracked_by_char.setdefault(
+                            char_name,
+                            {"added": {}, "item_names": {}, "tooltips": {}},
+                        )
+                        n = int(ev.get("n") or 0)
+                        bucket["added"][iid] = bucket["added"].get(iid, 0) + n
+                        bucket["item_names"][iid] = (
+                            (tracked_deltas.get(char_name) or {}).get("item_names", {}).get(iid)
+                            or f"Item {iid}"
+                        )
+                        bucket["tooltips"][iid] = recovery_attribution_tooltip(ev)
+        except Exception:
+            recovered_tracked_by_char = {}
+
     # Tracked Items section (raid / elemental armor / praesterium) — only actual changes
-    if tracked_deltas:
+    tracked_chars = set(tracked_deltas) | set(recovered_tracked_by_char)
+    if tracked_chars:
         html += """
         <h2 id="tracked-items">📌 Tracked Items (Raid / Elemental Armor / Praesterium)</h2>
-        <p><em>Changes in raid loot, elemental armor, and praesterium items — see who acquired or lost these.</em></p>
+        <p><em>Changes in raid loot, elemental armor, and praesterium items — see who acquired or lost these.
+        Items marked ‡ are recovered attributions (visibility-gap restore or corrected misclassified delta).
+        Attribution date is not a confirmed raid kill day.</em></p>
 """
-        sorted_tracked = sorted(tracked_deltas.keys())
-        non_vis_tracked = [c for c in sorted_tracked if not tracked_deltas[c].get('is_visibility_change') and c not in corpse_loot_chars]
+        sorted_tracked = sorted(tracked_chars)
+        non_vis_tracked = [
+            c
+            for c in sorted_tracked
+            if c not in corpse_loot_chars
+            and (
+                c in recovered_tracked_by_char
+                or not (tracked_deltas.get(c) or {}).get("is_visibility_change")
+            )
+        ]
         for char_name in non_vis_tracked:
-            delta = tracked_deltas[char_name]
+            delta = tracked_deltas.get(char_name) or {
+                "added": {},
+                "removed": {},
+                "item_names": {},
+                "is_visibility_change": False,
+            }
+            recovered = recovered_tracked_by_char.get(char_name) or {
+                "added": {},
+                "item_names": {},
+                "tooltips": {},
+            }
+            # Avoid double-count: on visibility restorations, ordinary delta.added is the
+            # full reappear dump; show only recovered net attributions for those chars.
+            show_ordinary_adds = dict(delta.get("added") or {})
+            if delta.get("is_visibility_change") and recovered.get("added"):
+                show_ordinary_adds = {}
+            else:
+                # Also suppress ordinary adds already credited via recovery ledger
+                for iid in list(show_ordinary_adds):
+                    if iid in (recovered.get("added") or {}):
+                        del show_ordinary_adds[iid]
+            if not show_ordinary_adds and not delta.get("removed") and not recovered.get("added"):
+                continue
             char_level = current_char_data.get(char_name, {}).get('level', '?')
             guild = (current_char_data.get(char_name, {}) or {}).get('guild', '')
             char_display = f"{char_name} &lt;{guild}&gt;" if guild else char_name
@@ -2931,13 +2999,13 @@ def generate_delta_html(current_char_data, previous_char_data, current_inv, prev
         <div style="margin: 20px 0; padding: 15px; border: 1px solid #ddd; border-radius: 5px; background-color: #fff8e1;">
             <h3><a href="{magelo_url}" target="_blank" style="text-decoration: none; font-weight: bold;">{char_display}</a>{char_timeline_link(char_name)} <span style="color: #666; font-size: 0.9em;">(Level {char_level})</span></h3>
 """
-            if delta['added']:
+            if show_ordinary_adds or recovered.get('added'):
                 html += """
             <div style="margin: 10px 0;">
                 <strong style="color: #4CAF50;">Acquired:</strong>
                 <div class="item-list" style="margin-top: 5px;">
 """
-                for item_id, count in sorted(delta['added'].items()):
+                for item_id, count in sorted(show_ordinary_adds.items()):
                     item_name = delta['item_names'].get(item_id, f"Item {item_id}")
                     source = tracked_source_label.get(str(item_id), "")
                     count_text = f" x{count}" if count > 1 else ""
@@ -2947,11 +3015,23 @@ def generate_delta_html(current_char_data, previous_char_data, current_inv, prev
                         f'{item_timeline_link(item_id, item_name, color="#2e7d32")}'
                         f'{count_text}<span style="color: #888; font-size: 0.85em;">{label}</span></span>'
                     )
+                for item_id, count in sorted((recovered.get('added') or {}).items()):
+                    item_name = recovered['item_names'].get(item_id, f"Item {item_id}")
+                    source = tracked_source_label.get(str(item_id), "")
+                    count_text = f" x{count}" if count > 1 else ""
+                    label = f" ({source})" if source else ""
+                    tip = recovered.get("tooltips", {}).get(item_id, "Recovered attribution")
+                    tip_esc = tip.replace('"', "&quot;")
+                    html += (
+                        f'<span class="item-badge item-added" title="{tip_esc}">'
+                        f'{item_timeline_link(item_id, item_name, color="#2e7d32")}'
+                        f'{count_text}<span style="color: #888; font-size: 0.85em;">{label} ‡</span></span>'
+                    )
                 html += """
                 </div>
             </div>
 """
-            if delta['removed']:
+            if delta.get('removed'):
                 html += """
             <div style="margin: 10px 0;">
                 <strong style="color: #f44336;">Lost:</strong>
@@ -3596,6 +3676,24 @@ def _gear_event_page_embed_config(base_dir: str) -> dict:
         char_file_for_guild = find_latest_magelo_file(char_dir, "TAKP_character")
     no_rent_for_js = sorted(int(x) for x in (load_no_rent_items() or set()))
     mob_items, mob_zones = build_mob_item_maps(item_mob, item_zone)
+    recovery_shard_months: list[str] = []
+    recovery_ledger_disabled = True
+    recovery_root = os.path.join(delta_snapshots_dir, "recovery_ledger")
+    if os.path.isdir(recovery_root):
+        for name in os.listdir(recovery_root):
+            m = re.match(r"^recovery_(\d{4}-\d{2})\.json\.gz$", name)
+            if m:
+                recovery_shard_months.append(m.group(1))
+        recovery_shard_months.sort()
+        manifest_rec = os.path.join(recovery_root, "manifest.json")
+        if os.path.isfile(manifest_rec):
+            try:
+                with open(manifest_rec, "r", encoding="utf-8") as rf:
+                    recovery_ledger_disabled = bool(json.load(rf).get("disabled"))
+            except (json.JSONDecodeError, OSError):
+                recovery_ledger_disabled = False
+        else:
+            recovery_ledger_disabled = False
     return {
         "tracked_ids_json": json.dumps(list(tracked_ids)),
         "tracked_source_label_json": json.dumps(tracked_source_label),
@@ -3612,6 +3710,8 @@ def _gear_event_page_embed_config(base_dir: str) -> dict:
         "no_rent_json": json.dumps(no_rent_for_js),
         "sorted_dates_asc": sorted_dates_asc,
         "latest_date": sorted_dates_asc[-1] if sorted_dates_asc else "",
+        "recovery_shard_months_json": json.dumps(recovery_shard_months),
+        "recovery_ledger_disabled_json": "true" if recovery_ledger_disabled else "false",
     }
 
 
@@ -3994,6 +4094,26 @@ def generate_delta_history(base_dir):
                     gear_event_manifest_json = json.dumps(json.load(mf))
             except (json.JSONDecodeError, OSError):
                 pass
+    recovery_shard_months: list[str] = []
+    recovery_ledger_disabled = True
+    recovery_root = os.path.join(delta_snapshots_dir, "recovery_ledger")
+    if os.path.isdir(recovery_root):
+        for name in os.listdir(recovery_root):
+            m = re.match(r"^recovery_(\d{4}-\d{2})\.json\.gz$", name)
+            if m:
+                recovery_shard_months.append(m.group(1))
+        recovery_shard_months.sort()
+        manifest_rec = os.path.join(recovery_root, "manifest.json")
+        if os.path.isfile(manifest_rec):
+            try:
+                with open(manifest_rec, "r", encoding="utf-8") as rf:
+                    recovery_ledger_disabled = bool(json.load(rf).get("disabled"))
+            except (json.JSONDecodeError, OSError):
+                recovery_ledger_disabled = False
+        else:
+            recovery_ledger_disabled = False
+    recovery_shard_months_json = json.dumps(recovery_shard_months)
+    recovery_ledger_disabled_json = "true" if recovery_ledger_disabled else "false"
     item_id_to_name_json = json.dumps(build_tracked_item_id_to_name(base_dir, tracked_ids))
     char_dir = os.path.join(base_dir, 'character')
     char_file_for_guild = os.path.join(char_dir, 'TAKP_character.txt')
@@ -4351,6 +4471,7 @@ def generate_delta_history(base_dir):
     <script type="application/json" id="gear-event-manifest">""" + gear_event_manifest_json.replace("</", "<\\/") + """</script>
     <script type="application/json" id="item-id-to-name">""" + item_id_to_name_json.replace("</", "<\\/") + """</script>
     <script type="application/json" id="char-guild-map">""" + char_guild_map_json.replace("</", "<\\/") + """</script>
+    <script type="application/json" id="recovery-shard-months">""" + recovery_shard_months_json.replace("</", "<\\/") + """</script>
     <script>
         const TRACKED_ITEM_IDS = new Set(JSON.parse((document.getElementById('tracked-item-ids') || { textContent: '[]' }).textContent));
         const TRACKED_SOURCE_LABEL = JSON.parse((document.getElementById('tracked-source-label') || { textContent: '{}' }).textContent);
@@ -4364,6 +4485,8 @@ def generate_delta_history(base_dir):
         const GEAR_EVENT_MANIFEST = JSON.parse((document.getElementById('gear-event-manifest') || { textContent: '{}' }).textContent);
         const ITEM_ID_TO_NAME = JSON.parse((document.getElementById('item-id-to-name') || { textContent: '{}' }).textContent);
         const CHAR_GUILD_MAP = JSON.parse((document.getElementById('char-guild-map') || { textContent: '{}' }).textContent);
+        const RECOVERY_SHARD_MONTHS = JSON.parse((document.getElementById('recovery-shard-months') || { textContent: '[]' }).textContent);
+        const RECOVERY_LEDGER_DISABLED = """ + recovery_ledger_disabled_json + """;
         const USE_GEAR_EVENTS = """ + use_gear_events_json + """;
         const DEFAULT_RANGE_START = """ + json.dumps(default_range_start) + """;
         const DEFAULT_RANGE_END = """ + json.dumps(default_range_end) + """;
@@ -4489,6 +4612,7 @@ def generate_delta_history(base_dir):
 """ + _gear_event_fetch_client_js() + """
         let loadedGearShards = new Map();
         let loadedCharShards = new Map();
+        let loadedRecoveryShards = new Map();
 
         function monthsBetween(start, end) {
             const out = [];
@@ -4520,6 +4644,26 @@ def generate_delta_history(base_dir):
             const result = events || [];
             loadedCharShards.set(month, result);
             return result;
+        }
+
+        async function loadRecoveryShard(month) {
+            if (loadedRecoveryShards.has(month)) return loadedRecoveryShards.get(month);
+            const url = `delta_snapshots/recovery_ledger/recovery_${month}.json.gz`;
+            const events = await fetchGzJsonCached(url, { optional: true });
+            const result = events || [];
+            loadedRecoveryShards.set(month, result);
+            return result;
+        }
+
+        async function loadRecoveryEventsInRange(start, end) {
+            if (RECOVERY_LEDGER_DISABLED || !RECOVERY_SHARD_MONTHS.length) return [];
+            const months = monthsBetween(start.slice(0, 7), end.slice(0, 7))
+                .filter(m => RECOVERY_SHARD_MONTHS.includes(m));
+            const parts = await Promise.all(months.map(loadRecoveryShard));
+            return parts.flat().filter(ev => {
+                const d = ev.first_observed_date || '';
+                return d >= start && d <= end;
+            });
         }
 
         async function loadEventsInRange(start, end) {
@@ -5310,7 +5454,20 @@ def generate_delta_history(base_dir):
             return false;
         }
 
-        function buildRangeTrackedRows(gearEvents, charName, startHoldings) {
+        function recoveryAttributionTooltip(ev) {
+            const fod = ev.first_observed_date || '?';
+            const prov = ev.provenance || '';
+            const subtype = ev.subtype || '';
+            if (subtype === 'mis_tagged_v1' || prov === 'historical_mixed_mistagged_v1') {
+                return 'Corrected historically misclassified cumulative delta (observed ' + fod
+                    + '). Attribution is the original observed change date, not a confirmed raid kill day.';
+            }
+            const gap = ev.visibility_gap_start || '?';
+            return 'Recovered after Magelo visibility gap (' + gap + ' → ' + fod
+                + '). Attribution is the restoration export date, not a confirmed raid kill day.';
+        }
+
+        function buildRangeTrackedRows(gearEvents, charName, startHoldings, recoveryEvents, rangeStart, rangeEnd) {
             if (!TRACKED_ITEM_IDS || !TRACKED_ITEM_IDS.size) return [];
             const holdings = {};
             for (const [itemId, cnt] of Object.entries(startHoldings || {})) {
@@ -5346,7 +5503,8 @@ def generate_delta_history(base_dir):
                         count: n,
                         itemId: iid,
                         itemName: (ITEM_ID_TO_NAME && ITEM_ID_TO_NAME[iid]) || ('Item ' + iid),
-                        source: (TRACKED_SOURCE_LABEL && TRACKED_SOURCE_LABEL[iid]) || ''
+                        source: (TRACKED_SOURCE_LABEL && TRACKED_SOURCE_LABEL[iid]) || '',
+                        recovered: false
                     });
                 }
                 if (sign > 0) {
@@ -5357,6 +5515,29 @@ def generate_delta_history(base_dir):
                     if (holdings[iid] <= 0) delete holdings[iid];
                 }
             }
+            const rs = rangeStart || '';
+            const re = rangeEnd || '';
+            for (const ev of (recoveryEvents || [])) {
+                if ((ev.c || '') !== charName) continue;
+                if (Number(ev.s) <= 0) continue;
+                const iid = String(ev.i || '');
+                const n = Number(ev.n) || 0;
+                const d = ev.first_observed_date || '';
+                if (!iid || n <= 0 || !TRACKED_ITEM_IDS.has(iid)) continue;
+                if (rs && d < rs) continue;
+                if (re && d > re) continue;
+                rows.push({
+                    date: d,
+                    sign: 1,
+                    count: n,
+                    itemId: iid,
+                    itemName: (ITEM_ID_TO_NAME && ITEM_ID_TO_NAME[iid]) || ('Item ' + iid),
+                    source: (TRACKED_SOURCE_LABEL && TRACKED_SOURCE_LABEL[iid]) || '',
+                    recovered: true,
+                    tooltip: recoveryAttributionTooltip(ev)
+                });
+            }
+            rows.sort((a, b) => (a.date || '').localeCompare(b.date || '') || String(a.itemId).localeCompare(String(b.itemId)));
             return rows;
         }
 
@@ -6302,12 +6483,26 @@ def generate_delta_history(base_dir):
                     }
                 }
 
+                const recoveryInRange = await loadRecoveryEventsInRange(start, end);
                 const trackedRowsByChar = {};
-                if (rangeGearEvents.length > 0) {
-                    for (const charName of Object.keys(trackedDeltas)) {
-                        const delta = trackedDeltas[charName];
-                        if (delta.is_visibility_change || corpseLootChars.has(charName)) continue;
-                        const rows = buildRangeTrackedRows(rangeGearEvents, charName, absStartInv[charName] || {});
+                const charsForTracked = new Set([
+                    ...Object.keys(trackedDeltas),
+                    ...recoveryInRange.filter(ev => Number(ev.s) > 0).map(ev => ev.c || '').filter(Boolean),
+                ]);
+                if (rangeGearEvents.length > 0 || recoveryInRange.length > 0) {
+                    for (const charName of charsForTracked) {
+                        const delta = trackedDeltas[charName] || {};
+                        if (delta.is_visibility_change || corpseLootChars.has(charName)) {
+                            // Still allow recovered attributions for visibility restorations
+                            const recOnly = buildRangeTrackedRows(
+                                [], charName, absStartInv[charName] || {}, recoveryInRange, start, end
+                            );
+                            if (recOnly.length) trackedRowsByChar[charName] = recOnly;
+                            continue;
+                        }
+                        const rows = buildRangeTrackedRows(
+                            rangeGearEvents, charName, absStartInv[charName] || {}, recoveryInRange, start, end
+                        );
                         if (rows.length) trackedRowsByChar[charName] = rows;
                     }
                 }
@@ -6530,6 +6725,7 @@ def generate_char_timeline(base_dir):
     <script type="application/json" id="tracked-item-zone">""" + cfg["tracked_item_zone_json"].replace("</", "<\\/") + """</script>
     <script type="application/json" id="tracked-item-mob">""" + cfg["tracked_item_mob_json"].replace("</", "<\\/") + """</script>
     <script type="application/json" id="unique-tracked-ids">""" + cfg["unique_tracked_ids_json"].replace("</", "<\\/") + """</script>
+    <script type="application/json" id="recovery-shard-months">""" + cfg.get("recovery_shard_months_json", "[]").replace("</", "<\\/") + """</script>
     <script>
         const GEAR_EVENT_SHARD_MONTHS = JSON.parse(document.getElementById('gear-event-shard-months').textContent);
         const GEAR_EVENT_MANIFEST = JSON.parse(document.getElementById('gear-event-manifest').textContent);
@@ -6541,6 +6737,8 @@ def generate_char_timeline(base_dir):
         const TRACKED_ITEM_ZONE = JSON.parse(document.getElementById('tracked-item-zone').textContent);
         const TRACKED_ITEM_MOB = JSON.parse(document.getElementById('tracked-item-mob').textContent);
         const UNIQUE_TRACKED_IDS = new Set(JSON.parse(document.getElementById('unique-tracked-ids').textContent).map(String));
+        const RECOVERY_SHARD_MONTHS = JSON.parse(document.getElementById('recovery-shard-months').textContent);
+        const RECOVERY_LEDGER_DISABLED = """ + cfg.get("recovery_ledger_disabled_json", "true") + """;
         const LATEST_DATE = """ + latest_date + """;
         const USE_GEAR_EVENTS = """ + cfg["use_gear_events_json"] + """;
 
@@ -6551,6 +6749,7 @@ def generate_char_timeline(base_dir):
         let loadedGearShards = new Map();
         let loadedCharShards = new Map();
         let loadedBaselines = new Map();
+        let loadedRecoveryShards = new Map();
 
         function monthsBetween(start, end) {
             const out = [];
@@ -6579,6 +6778,35 @@ def generate_char_timeline(base_dir):
             const result = events || [];
             loadedCharShards.set(month, result);
             return result;
+        }
+
+        async function loadRecoveryShard(month) {
+            if (loadedRecoveryShards.has(month)) return loadedRecoveryShards.get(month);
+            const url = `delta_snapshots/recovery_ledger/recovery_${month}.json.gz`;
+            const events = await fetchGzJsonCached(url, { optional: true });
+            const result = events || [];
+            loadedRecoveryShards.set(month, result);
+            return result;
+        }
+
+        function recoveryAttributionTooltip(ev) {
+            const fod = ev.first_observed_date || '?';
+            const prov = ev.provenance || '';
+            const subtype = ev.subtype || '';
+            if (subtype === 'mis_tagged_v1' || prov === 'historical_mixed_mistagged_v1') {
+                return 'Corrected historically misclassified cumulative delta (observed ' + fod
+                    + '). Attribution is the original observed change date, not a confirmed raid kill day.';
+            }
+            const gap = ev.visibility_gap_start || '?';
+            return 'Recovered after Magelo visibility gap (' + gap + ' → ' + fod
+                + '). Attribution is the restoration export date, not a confirmed raid kill day.';
+        }
+
+        async function loadRecoveryEventsUpTo(endDate) {
+            if (RECOVERY_LEDGER_DISABLED || !RECOVERY_SHARD_MONTHS.length) return [];
+            const months = RECOVERY_SHARD_MONTHS.filter(m => m <= endDate.slice(0, 7));
+            const parts = await Promise.all(months.map(loadRecoveryShard));
+            return parts.flat().filter(ev => (ev.first_observed_date || '') <= endDate);
         }
 
         function gearManifestFirstEventMonthForDate(dateStr) {
@@ -6833,7 +7061,7 @@ def generate_char_timeline(base_dir):
             return false;
         }
 
-        function buildTrackedGearEventLog(gearEvents, charName, nameMap, baseline) {
+        function buildTrackedGearEventLog(gearEvents, charName, nameMap, baseline, recoveryEvents) {
             if (!TRACKED_ITEM_IDS.size) return [];
             const holdings = {};
             const invKey = findKeyCI((baseline.inventories || {}), charName) || charName;
@@ -6871,7 +7099,8 @@ def generate_char_timeline(base_dir):
                         count: n,
                         itemId: iid,
                         itemName: nameMap[iid] || ('Item ' + iid),
-                        source: TRACKED_SOURCE_LABEL[iid] || ''
+                        source: TRACKED_SOURCE_LABEL[iid] || '',
+                        recovered: false
                     });
                 }
                 if (sign > 0) {
@@ -6882,6 +7111,25 @@ def generate_char_timeline(base_dir):
                     if (holdings[iid] <= 0) delete holdings[iid];
                 }
             }
+            const rec = (recoveryEvents || []).filter(ev =>
+                (ev.c || '') === charName && Number(ev.s) > 0 && TRACKED_ITEM_IDS.has(String(ev.i || ''))
+            );
+            for (const ev of rec) {
+                const iid = String(ev.i);
+                const n = Number(ev.n) || 0;
+                if (!iid || n <= 0) continue;
+                rows.push({
+                    date: ev.first_observed_date || '',
+                    sign: 1,
+                    count: n,
+                    itemId: iid,
+                    itemName: nameMap[iid] || ('Item ' + iid),
+                    source: TRACKED_SOURCE_LABEL[iid] || '',
+                    recovered: true,
+                    tooltip: recoveryAttributionTooltip(ev)
+                });
+            }
+            rows.sort((a, b) => (a.date || '').localeCompare(b.date || '') || String(a.itemId).localeCompare(String(b.itemId)));
             return rows;
         }
 
@@ -6913,6 +7161,9 @@ def generate_char_timeline(base_dir):
                         : '<span class="neg">-' + row.count + '</span>';
                     const badgeClass = row.sign > 0 ? 'item-added' : 'item-removed';
                     const qty = row.count > 1 ? ' x' + row.count : '';
+                    const recoveredMark = row.recovered
+                        ? ' <span class="vis" title="' + esc(row.tooltip || 'Recovered after visibility gap') + '">‡</span>'
+                        : '';
                     const mob = TRACKED_ITEM_MOB[row.itemId] || '';
                     const zone = TRACKED_ITEM_ZONE[row.itemId] || '';
                     let sourceHtml = '—';
@@ -6923,7 +7174,7 @@ def generate_char_timeline(base_dir):
                     } else if (row.source) {
                         sourceHtml = esc(row.source);
                     }
-                    html += '<tr><td>' + esc(row.date) + '</td><td>' + sign + '</td><td>'
+                    html += '<tr><td>' + esc(row.date) + recoveredMark + '</td><td>' + sign + '</td><td>'
                         + '<span class="item-badge ' + badgeClass + '"><a href="item.html?i=' + encodeURIComponent(row.itemId)
                         + '" title="Item ownership timeline">' + esc(row.itemName) + '</a>'
                         + ' <a href="https://www.takproject.net/allaclone/item.php?id=' + encodeURIComponent(row.itemId)
@@ -6932,6 +7183,7 @@ def generate_char_timeline(base_dir):
                         + sourceHtml + '</td></tr>';
                 }
                 html += '</tbody></table>';
+                html += '<p class="vis" style="font-size:0.85em;">‡ = recovered attribution (visibility-gap restore or corrected misclassified delta). Not a confirmed raid kill day.</p>';
             } else {
                 html += '<p class="vis">No tracked item changes recorded for this character.</p>';
             }
@@ -6958,7 +7210,10 @@ def generate_char_timeline(base_dir):
                         for (const row of byZone[zone][mob]) {
                             const signLabel = row.sign > 0 ? '+' : '-';
                             const qty = row.count > 1 ? ' x' + row.count : '';
-                            html += '<li><span style="color:#666;">' + esc(row.date) + '</span> — '
+                            const recoveredMark = row.recovered
+                                ? ' <span class="vis" title="' + esc(row.tooltip || 'Recovered attribution') + '">‡</span>'
+                                : '';
+                            html += '<li><span style="color:#666;">' + esc(row.date) + recoveredMark + '</span> — '
                                 + '<span class="' + (row.sign > 0 ? 'pos' : 'neg') + '">' + signLabel + row.count + '</span> '
                                 + '<a href="item.html?i=' + encodeURIComponent(row.itemId)
                                 + '" title="Item ownership timeline" style="color:#2e7d32;">'
@@ -7033,6 +7288,7 @@ def generate_char_timeline(base_dir):
                 const { gear, chars } = await loadEventsUpTo(endDate, (done, total) => {
                     status.textContent = 'Loading event shards (' + done + '/' + total + ')…';
                 });
+                const recoveryEvents = await loadRecoveryEventsUpTo(endDate);
                 const eraBaselineDate = baseline.baseline_date || baselineDate;
                 const eraChars = filterCharEventsForBaseline(chars, eraBaselineDate);
                 const stateMap = buildCharacterStateFromEvents(baseline, eraChars);
@@ -7056,7 +7312,7 @@ def generate_char_timeline(base_dir):
                 const holdings = buildCurrentHoldings(baseline, charGear, charName);
                 const sinceBaseline = baselineOnlyItems(holdings, charGear, charName);
                 const gearLog = buildGearEventLog(charGear, charName, nameMap);
-                const trackedRows = buildTrackedGearEventLog(charGear, charName, nameMap, baseline);
+                const trackedRows = buildTrackedGearEventLog(charGear, charName, nameMap, baseline, recoveryEvents);
                 const sinceBaselineTracked = baselineOnlyTracked(holdings, charGear, charName);
 
                 let html = '';
@@ -7204,12 +7460,15 @@ def generate_item_timeline(base_dir):
     <script type="application/json" id="item-id-to-name">""" + cfg["item_id_to_name_json"].replace("</", "<\\/") + """</script>
     <script type="application/json" id="char-guild-map">""" + cfg["char_guild_map_json"].replace("</", "<\\/") + """</script>
     <script type="application/json" id="no-rent-item-ids">""" + cfg["no_rent_json"].replace("</", "<\\/") + """</script>
+    <script type="application/json" id="recovery-shard-months">""" + cfg.get("recovery_shard_months_json", "[]").replace("</", "<\\/") + """</script>
     <script>
         const GEAR_EVENT_SHARD_MONTHS = JSON.parse(document.getElementById('gear-event-shard-months').textContent);
         const GEAR_EVENT_MANIFEST = JSON.parse(document.getElementById('gear-event-manifest').textContent);
         const ITEM_ID_TO_NAME = JSON.parse(document.getElementById('item-id-to-name').textContent);
         const CHAR_GUILD_MAP = JSON.parse(document.getElementById('char-guild-map').textContent);
         const NO_RENT_ITEMS = new Set(JSON.parse(document.getElementById('no-rent-item-ids').textContent).map(String));
+        const RECOVERY_SHARD_MONTHS = JSON.parse(document.getElementById('recovery-shard-months').textContent);
+        const RECOVERY_LEDGER_DISABLED = """ + cfg.get("recovery_ledger_disabled_json", "true") + """;
         const LATEST_DATE = """ + latest_date + """;
         const USE_GEAR_EVENTS = """ + cfg["use_gear_events_json"] + """;
 
@@ -7220,6 +7479,7 @@ def generate_item_timeline(base_dir):
 """ + _gear_event_fetch_client_js() + """
         let loadedGearShards = new Map();
         let loadedBaselines = new Map();
+        let loadedRecoveryShards = new Map();
 
         const ITEM_NAME_ENTRIES = Object.keys(ITEM_ID_TO_NAME).map(id => ({
             id: String(id),
@@ -7245,6 +7505,35 @@ def generate_item_timeline(base_dir):
             const events = await fetchGzJsonCached(url);
             loadedGearShards.set(month, events);
             return events;
+        }
+
+        async function loadRecoveryShard(month) {
+            if (loadedRecoveryShards.has(month)) return loadedRecoveryShards.get(month);
+            const url = `delta_snapshots/recovery_ledger/recovery_${month}.json.gz`;
+            const events = await fetchGzJsonCached(url, { optional: true });
+            const result = events || [];
+            loadedRecoveryShards.set(month, result);
+            return result;
+        }
+
+        function recoveryAttributionTooltip(ev) {
+            const fod = ev.first_observed_date || '?';
+            const prov = ev.provenance || '';
+            const subtype = ev.subtype || '';
+            if (subtype === 'mis_tagged_v1' || prov === 'historical_mixed_mistagged_v1') {
+                return 'Corrected historically misclassified cumulative delta (observed ' + fod
+                    + '). Attribution is the original observed change date, not a confirmed raid kill day.';
+            }
+            const gap = ev.visibility_gap_start || '?';
+            return 'Recovered after Magelo visibility gap (' + gap + ' → ' + fod
+                + '). Attribution is the restoration export date, not a confirmed raid kill day.';
+        }
+
+        async function loadRecoveryEventsUpTo(endDate) {
+            if (RECOVERY_LEDGER_DISABLED || !RECOVERY_SHARD_MONTHS.length) return [];
+            const months = RECOVERY_SHARD_MONTHS.filter(m => m <= endDate.slice(0, 7));
+            const parts = await Promise.all(months.map(loadRecoveryShard));
+            return parts.flat().filter(ev => (ev.first_observed_date || '') <= endDate);
         }
 
         function gearManifestFirstEventMonthForDate(dateStr) {
@@ -7355,7 +7644,7 @@ def generate_item_timeline(base_dir):
             return out;
         }
 
-        function buildItemEventLog(itemEvents) {
+        function buildItemEventLog(itemEvents, recoveryEvents, itemId) {
             const rows = [];
             const sorted = [...(itemEvents || [])].sort((a, b) =>
                 (a.d || '').localeCompare(b.d || '') || (a.c || '').localeCompare(b.c || '')
@@ -7366,15 +7655,37 @@ def generate_item_timeline(base_dir):
                 const iid = String(ev.i || '');
                 const charName = ev.c || '';
                 if (!iid || !charName || n <= 0 || (sign !== 1 && sign !== -1)) continue;
+                // Skip pure visibility dumps; recovered net attributions are appended below.
+                if (ev.v) continue;
                 rows.push({
                     date: ev.d || '',
                     char: charName,
                     sign: sign,
                     count: n,
                     itemId: iid,
-                    visibility: !!ev.v
+                    visibility: false,
+                    recovered: false
                 });
             }
+            const id = String(itemId || '');
+            for (const ev of (recoveryEvents || [])) {
+                if (String(ev.i || '') !== id) continue;
+                const sign = Number(ev.s);
+                const n = Number(ev.n) || 0;
+                const charName = ev.c || '';
+                if (!charName || n <= 0 || sign <= 0) continue;
+                rows.push({
+                    date: ev.first_observed_date || '',
+                    char: charName,
+                    sign: 1,
+                    count: n,
+                    itemId: id,
+                    visibility: false,
+                    recovered: true,
+                    tooltip: recoveryAttributionTooltip(ev)
+                });
+            }
+            rows.sort((a, b) => (a.date || '').localeCompare(b.date || '') || (a.char || '').localeCompare(b.char || ''));
             return rows;
         }
 
@@ -7447,8 +7758,11 @@ def generate_item_timeline(base_dir):
                 ? '<span class="pos">+' + row.count + '</span>'
                 : '<span class="neg">-' + row.count + '</span>';
             const vis = row.visibility ? ' <span class="vis">(visibility)</span>' : '';
+            const recovered = row.recovered
+                ? ' <span class="vis" title="' + esc(row.tooltip || 'Recovered attribution') + '">‡</span>'
+                : '';
             return '<tr class="' + (row.visibility ? 'vis-row vis' : '') + '"><td>'
-                + esc(row.date) + '</td><td><a href="' + charTimelineHref(row.char) + '">'
+                + esc(row.date) + recovered + '</td><td><a href="' + charTimelineHref(row.char) + '">'
                 + formatCharDisplay(row.char) + '</a></td><td>' + sign + vis + '</td></tr>';
         }
 
@@ -7621,9 +7935,10 @@ def generate_item_timeline(base_dir):
                     status.textContent = 'Loading event shards (' + done + '/' + total + ')…';
                 });
                 const itemEvents = filterEventsForItem(gear, itemId);
+                const recoveryEvents = await loadRecoveryEventsUpTo(endDate);
                 const holders = reconstructHoldersForItem(baseline, itemEvents, itemId);
                 const sinceBaseline = baselineOnlyHolders(holders, itemEvents);
-                const logRows = buildItemEventLog(itemEvents);
+                const logRows = buildItemEventLog(itemEvents, recoveryEvents, itemId);
                 const allaclone = 'https://www.takproject.net/allaclone/item.php?id=' + encodeURIComponent(itemId);
 
                 meta.innerHTML = '<strong>' + esc(displayName) + '</strong> · id '
@@ -8692,6 +9007,50 @@ def main():
                     print(f"Warning: Could not append gear events: {e}")
                     import traceback
                     traceback.print_exc()
+
+            # Persistent visibility state + recovery ledger (does not rewrite gear_events).
+            # Fail hard on unexpected errors so CI does not commit gear without matching
+            # recovery state. Incomplete dumps fail-closed without advancing state.
+            try:
+                from visibility_recovery import process_visibility_day, recovery_enabled
+
+                if recovery_enabled() and not skip_gear_events:
+                    from gear_event_storage import load_gear_events
+
+                    gear_for_credit = load_gear_events(
+                        delta_snapshots_dir,
+                        start_date=date_str,
+                        end_date=date_str,
+                    )
+                    vis_result = process_visibility_day(
+                        date_str=date_str,
+                        previous_inventories=previous_inventories,
+                        current_inventories=current_inventories,
+                        previous_char_data=previous_char_data,
+                        current_char_data=current_char_data,
+                        inv_deltas=inv_deltas,
+                        char_deltas=char_deltas,
+                        base_dir=delta_snapshots_dir,
+                        baseline_date=baseline.get("baseline_date") if baseline else None,
+                        source_provenance=f"ci_dump:{date_str}",
+                        gear_events_for_credit=gear_for_credit,
+                    )
+                    if vis_result.get("fail_closed"):
+                        print(
+                            f"::warning::Visibility state not advanced ({vis_result.get('reason')})"
+                        )
+                    else:
+                        n_ledger = len(vis_result.get("ledger_events") or [])
+                        n_trans = len(vis_result.get("transitions") or [])
+                        print(
+                            f"  Visibility state updated: {n_trans} transitions, "
+                            f"{n_ledger} recovery ledger rows"
+                        )
+            except Exception as e:
+                print(f"::error::Visibility recovery state update failed: {e}")
+                import traceback
+                traceback.print_exc()
+                sys.exit(1)
 
         # Step 3: Generate delta HTML from the same day-over-day deltas as gear events.
         print(f"Generating delta.html from previous vs current Magelo dumps ({date_str})...")

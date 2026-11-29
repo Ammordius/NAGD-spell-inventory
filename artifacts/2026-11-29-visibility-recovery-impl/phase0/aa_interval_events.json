@@ -1,0 +1,292 @@
+[
+  {
+    "aa_gain": 1,
+    "character": "Rezze",
+    "first_observed_date": "2026-02-16",
+    "last_reliable_date": "2026-02-11",
+    "leaderboard_eligible": false,
+    "provenance": "interval_aa_across_inventory_gap",
+    "visibility_episode_id": "95bedf211e01c281",
+    "visibility_gap_start": "2026-02-12"
+  },
+  {
+    "aa_gain": 2,
+    "character": "Portrok",
+    "first_observed_date": "2026-02-21",
+    "last_reliable_date": "2026-02-17",
+    "leaderboard_eligible": false,
+    "provenance": "interval_aa_across_inventory_gap",
+    "visibility_episode_id": "02adb17018945900",
+    "visibility_gap_start": "2026-02-18"
+  },
+  {
+    "aa_gain": 3,
+    "character": "Amodru",
+    "first_observed_date": "2026-03-04",
+    "last_reliable_date": "2026-02-27",
+    "leaderboard_eligible": false,
+    "provenance": "interval_aa_across_inventory_gap",
+    "visibility_episode_id": "b3e627411f3aeb2c",
+    "visibility_gap_start": "2026-02-28"
+  },
+  {
+    "aa_gain": 3,
+    "character": "Crumpet",
+    "first_observed_date": "2026-03-12",
+    "last_reliable_date": "2026-03-10",
+    "leaderboard_eligible": false,
+    "provenance": "interval_aa_across_inventory_gap",
+    "visibility_episode_id": "d3f74ccd19e18c27",
+    "visibility_gap_start": "2026-03-11"
+  },
+  {
+    "aa_gain": 6,
+    "character": "Bees",
+    "first_observed_date": "2026-03-25",
+    "last_reliable_date": "2026-03-22",
+    "leaderboard_eligible": false,
+    "provenance": "interval_aa_across_inventory_gap",
+    "visibility_episode_id": "b0d578b557b7347f",
+    "visibility_gap_start": "2026-03-23"
+  },
+  {
+    "aa_gain": 6,
+    "character": "Tahani",
+    "first_observed_date": "2026-03-25",
+    "last_reliable_date": "2026-03-22",
+    "leaderboard_eligible": false,
+    "provenance": "interval_aa_across_inventory_gap",
+    "visibility_episode_id": "d0e8a358a3115f62",
+    "visibility_gap_start": "2026-03-23"
+  },
+  {
+    "aa_gain": 1,
+    "character": "Mindru",
+    "first_observed_date": "2026-04-07",
+    "last_reliable_date": "2026-04-04",
+    "leaderboard_eligible": false,
+    "provenance": "interval_aa_across_inventory_gap",
+    "visibility_episode_id": "f38ce6aebd92ff58",
+    "visibility_gap_start": "2026-04-05"
+  },
+  {
+    "aa_gain": 1,
+    "character": "Sturm",
+    "first_observed_date": "2026-04-10",
+    "last_reliable_date": "2026-04-08",
+    "leaderboard_eligible": false,
+    "provenance": "interval_aa_across_inventory_gap",
+    "visibility_episode_id": "8596ccdc5184d842",
+    "visibility_gap_start": "2026-04-09"
+  },
+  {
+    "aa_gain": 2,
+    "character": "Kalmic",
+    "first_observed_date": "2026-04-13",
+    "last_reliable_date": "2026-04-10",
+    "leaderboard_eligible": false,
+    "provenance": "interval_aa_across_inventory_gap",
+    "visibility_episode_id": "ba927aa89d372ccd",
+    "visibility_gap_start": "2026-04-11"
+  },
+  {
+    "aa_gain": 6,
+    "character": "David",
+    "first_observed_date": "2026-05-08",
+    "last_reliable_date": "2026-04-30",
+    "leaderboard_eligible": false,
+    "provenance": "interval_aa_across_inventory_gap",
+    "visibility_episode_id": "52df4059164117e4",
+    "visibility_gap_start": "2026-05-01"
+  },
+  {
+    "aa_gain": 1,
+    "character": "Godzilla",
+    "first_observed_date": "2026-05-08",
+    "last_reliable_date": "2026-05-04",
+    "leaderboard_eligible": false,
+    "provenance": "interval_aa_across_inventory_gap",
+    "visibility_episode_id": "39eef885521adf33",
+    "visibility_gap_start": "2026-05-05"
+  },
+  {
+    "aa_gain": 1,
+    "character": "Jaricle",
+    "first_observed_date": "2026-05-14",
+    "last_reliable_date": "2026-04-28",
+    "leaderboard_eligible": false,
+    "provenance": "interval_aa_across_inventory_gap",
+    "visibility_episode_id": "523590822e3a8627",
+    "visibility_gap_start": "2026-04-29"
+  },
+  {
+    "aa_gain": 4,
+    "character": "Dopp",
+    "first_observed_date": "2026-05-15",
+    "last_reliable_date": "2026-02-24",
+    "leaderboard_eligible": false,
+    "provenance": "interval_aa_across_inventory_gap",
+    "visibility_episode_id": "e7081c4b404d90aa",
+    "visibility_gap_start": "2026-02-25"
+  },
+  {
+    "aa_gain": 2,
+    "character": "Dopp",
+    "first_observed_date": "2026-05-20",
+    "last_reliable_date": "2026-05-18",
+    "leaderboard_eligible": false,
+    "provenance": "interval_aa_across_inventory_gap",
+    "visibility_episode_id": "dafab3bfc8140ad0",
+    "visibility_gap_start": "2026-05-19"
+  },
+  {
+    "aa_gain": 1,
+    "character": "Leaf",
+    "first_observed_date": "2026-05-29",
+    "last_reliable_date": "2026-05-24",
+    "leaderboard_eligible": false,
+    "provenance": "interval_aa_across_inventory_gap",
+    "visibility_episode_id": "c20fcc1f7f94f108",
+    "visibility_gap_start": "2026-05-25"
+  },
+  {
+    "aa_gain": 9,
+    "character": "Bees",
+    "first_observed_date": "2026-06-03",
+    "last_reliable_date": "2026-05-30",
+    "leaderboard_eligible": false,
+    "provenance": "interval_aa_across_inventory_gap",
+    "visibility_episode_id": "7f692b606e68a67f",
+    "visibility_gap_start": "2026-05-31"
+  },
+  {
+    "aa_gain": 9,
+    "character": "Sexy",
+    "first_observed_date": "2026-06-03",
+    "last_reliable_date": "2026-05-30",
+    "leaderboard_eligible": false,
+    "provenance": "interval_aa_across_inventory_gap",
+    "visibility_episode_id": "b13a32da42c1eae9",
+    "visibility_gap_start": "2026-05-31"
+  },
+  {
+    "aa_gain": 10,
+    "character": "Tahani",
+    "first_observed_date": "2026-06-03",
+    "last_reliable_date": "2026-05-30",
+    "leaderboard_eligible": false,
+    "provenance": "interval_aa_across_inventory_gap",
+    "visibility_episode_id": "a2f05ea2e27c3341",
+    "visibility_gap_start": "2026-05-31"
+  },
+  {
+    "aa_gain": 9,
+    "character": "Fake",
+    "first_observed_date": "2026-06-04",
+    "last_reliable_date": "2026-05-30",
+    "leaderboard_eligible": false,
+    "provenance": "interval_aa_across_inventory_gap",
+    "visibility_episode_id": "e6f967242a23b22e",
+    "visibility_gap_start": "2026-05-31"
+  },
+  {
+    "aa_gain": 5,
+    "character": "Isharted",
+    "first_observed_date": "2026-06-04",
+    "last_reliable_date": "2026-02-25",
+    "leaderboard_eligible": false,
+    "provenance": "interval_aa_across_inventory_gap",
+    "visibility_episode_id": "e51a6fc6fd113826",
+    "visibility_gap_start": "2026-02-26"
+  },
+  {
+    "aa_gain": 1,
+    "character": "Leaf",
+    "first_observed_date": "2026-06-10",
+    "last_reliable_date": "2026-06-03",
+    "leaderboard_eligible": false,
+    "provenance": "interval_aa_across_inventory_gap",
+    "visibility_episode_id": "dfe5cad2ff567653",
+    "visibility_gap_start": "2026-06-04"
+  },
+  {
+    "aa_gain": 7,
+    "character": "Clickie",
+    "first_observed_date": "2026-06-14",
+    "last_reliable_date": "2026-06-10",
+    "leaderboard_eligible": false,
+    "provenance": "interval_aa_across_inventory_gap",
+    "visibility_episode_id": "4fcc884b6f62814e",
+    "visibility_gap_start": "2026-06-11"
+  },
+  {
+    "aa_gain": 1,
+    "character": "Hugs",
+    "first_observed_date": "2026-06-14",
+    "last_reliable_date": "2026-06-11",
+    "leaderboard_eligible": false,
+    "provenance": "interval_aa_across_inventory_gap",
+    "visibility_episode_id": "195ba339996c35ee",
+    "visibility_gap_start": "2026-06-12"
+  },
+  {
+    "aa_gain": 1,
+    "character": "Mugs",
+    "first_observed_date": "2026-06-14",
+    "last_reliable_date": "2026-06-11",
+    "leaderboard_eligible": false,
+    "provenance": "interval_aa_across_inventory_gap",
+    "visibility_episode_id": "f5956ce5de369b56",
+    "visibility_gap_start": "2026-06-12"
+  },
+  {
+    "aa_gain": 1,
+    "character": "Stompa",
+    "first_observed_date": "2026-06-14",
+    "last_reliable_date": "2026-06-10",
+    "leaderboard_eligible": false,
+    "provenance": "interval_aa_across_inventory_gap",
+    "visibility_episode_id": "a6b31b13fb454cec",
+    "visibility_gap_start": "2026-06-11"
+  },
+  {
+    "aa_gain": 11,
+    "character": "Tuned",
+    "first_observed_date": "2026-06-14",
+    "last_reliable_date": "2026-06-11",
+    "leaderboard_eligible": false,
+    "provenance": "interval_aa_across_inventory_gap",
+    "visibility_episode_id": "45db47a9b50d8dd4",
+    "visibility_gap_start": "2026-06-12"
+  },
+  {
+    "aa_gain": 9,
+    "character": "Olive",
+    "first_observed_date": "2026-06-24",
+    "last_reliable_date": "2026-06-13",
+    "leaderboard_eligible": false,
+    "provenance": "interval_aa_across_inventory_gap",
+    "visibility_episode_id": "45c73e781663a867",
+    "visibility_gap_start": "2026-06-14"
+  },
+  {
+    "aa_gain": 3,
+    "character": "Bees",
+    "first_observed_date": "2026-06-29",
+    "last_reliable_date": "2026-06-04",
+    "leaderboard_eligible": false,
+    "provenance": "interval_aa_across_inventory_gap",
+    "visibility_episode_id": "11d2d7a441cb86a3",
+    "visibility_gap_start": "2026-06-05"
+  },
+  {
+    "aa_gain": 1,
+    "character": "Beep",
+    "first_observed_date": "2026-10-11",
+    "last_reliable_date": "2026-09-26",
+    "leaderboard_eligible": false,
+    "provenance": "interval_aa_across_inventory_gap",
+    "visibility_episode_id": "7bfcdef9bf9f2342",
+    "visibility_gap_start": "2026-09-27"
+  }
+]

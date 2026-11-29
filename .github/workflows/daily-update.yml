@@ -556,6 +556,9 @@ jobs:
         fi
         
         git add delta_snapshots/gear_events/ 2>/dev/null || true
+        # Visibility state + attributed recovery ledger (supplemental; does not rewrite gear_events).
+        git add delta_snapshots/visibility_state/ 2>/dev/null || true
+        git add delta_snapshots/recovery_ledger/ 2>/dev/null || true
         # Only canonical Feb 9 archive + working master (never re-add pruned May orphans).
         git add delta_snapshots/baseline_master_2026-02-09.json.gz 2>/dev/null || true
         git add delta_snapshots/baseline_master.json.gz 2>/dev/null || true
@@ -673,6 +676,18 @@ jobs:
             GEAR_SHARDS=$(ls deploy/delta_snapshots/gear_events/gear_*.json.gz 2>/dev/null | wc -l)
             echo "✓ Copied $GEAR_SHARDS gear event shard(s)"
           fi
+          if [ -d "delta_snapshots/recovery_ledger" ]; then
+            mkdir -p deploy/delta_snapshots/recovery_ledger
+            cp -r delta_snapshots/recovery_ledger/* deploy/delta_snapshots/recovery_ledger/ 2>/dev/null || echo "No recovery_ledger to copy"
+            echo "✓ Copied recovery_ledger to deploy (public attribution)"
+          fi
+          # Privacy: never publish visibility_state to Pages. It freezes last-reliable
+          # inventories across anonymity gaps. Persist via git commit only (above).
+          if [ -d "deploy/delta_snapshots/visibility_state" ]; then
+            rm -rf deploy/delta_snapshots/visibility_state
+            echo "✓ Removed visibility_state from deploy (not published)"
+          fi
+          echo "✓ Skipping visibility_state on Pages (privacy: frozen inventories)"
           # Legacy cumulative dailies: omit from Pages when gear_events shards exist
           # (delta-history uses USE_GEAR_EVENTS; saves ~100MB on deploy). Keep fallback
           # only when no gear shards are present (e.g. first run before backfill).

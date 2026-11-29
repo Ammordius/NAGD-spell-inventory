@@ -1,0 +1,9 @@
+{
+  "comparison_kind": "interval_comparison",
+  "authoritative_consecutive_day_available": false,
+  "reason": "workspace .magelo_update_date is Jul 5 2026; live export stamp previously unknown; no aligned consecutive Magelo dump pair for day_over_day",
+  "fixture_proof": "tests.test_visibility_lifecycle_multiprocess covers Day1-7 consecutive dumps",
+  "outstanding_operational_gate": "live_consecutive_day_validation",
+  "never_label_interval_as_daily": true,
+  "utcnow_fallback_removed": true
+}

@@ -1,0 +1,362 @@
+[
+  {
+    "c": "Juliah",
+    "credit_reason": "net_gain_after_visibility_gap",
+    "first_observed_date": "2026-02-10",
+    "i": "26757",
+    "n": 1,
+    "provenance": "historical_mixed_mistagged_v1",
+    "visibility_gap_start": null
+  },
+  {
+    "c": "Juliah",
+    "credit_reason": "net_gain_after_visibility_gap",
+    "first_observed_date": "2026-02-10",
+    "i": "26776",
+    "n": 1,
+    "provenance": "historical_mixed_mistagged_v1",
+    "visibility_gap_start": null
+  },
+  {
+    "c": "Pfeffa",
+    "credit_reason": "net_gain_after_visibility_gap",
+    "first_observed_date": "2026-02-10",
+    "i": "11621",
+    "n": 1,
+    "provenance": "historical_mixed_mistagged_v1",
+    "visibility_gap_start": null
+  },
+  {
+    "c": "Pokerface",
+    "credit_reason": "net_gain_after_visibility_gap",
+    "first_observed_date": "2026-02-10",
+    "i": "29881",
+    "n": 1,
+    "provenance": "historical_mixed_mistagged_v1",
+    "visibility_gap_start": null
+  },
+  {
+    "c": "Pokerface",
+    "credit_reason": "net_gain_after_visibility_gap",
+    "first_observed_date": "2026-02-10",
+    "i": "29882",
+    "n": 1,
+    "provenance": "historical_mixed_mistagged_v1",
+    "visibility_gap_start": null
+  },
+  {
+    "c": "Pokerface",
+    "credit_reason": "net_gain_after_visibility_gap",
+    "first_observed_date": "2026-02-10",
+    "i": "29883",
+    "n": 1,
+    "provenance": "historical_mixed_mistagged_v1",
+    "visibility_gap_start": null
+  },
+  {
+    "c": "Pokerface",
+    "credit_reason": "net_gain_after_visibility_gap",
+    "first_observed_date": "2026-02-10",
+    "i": "29884",
+    "n": 1,
+    "provenance": "historical_mixed_mistagged_v1",
+    "visibility_gap_start": null
+  },
+  {
+    "c": "Tailred",
+    "credit_reason": "net_gain_after_visibility_gap",
+    "first_observed_date": "2026-02-10",
+    "i": "30506",
+    "n": 1,
+    "provenance": "historical_mixed_mistagged_v1",
+    "visibility_gap_start": null
+  },
+  {
+    "c": "Yabb",
+    "credit_reason": "net_gain_after_visibility_gap",
+    "first_observed_date": "2026-02-10",
+    "i": "26752",
+    "n": 1,
+    "provenance": "historical_mixed_mistagged_v1",
+    "visibility_gap_start": null
+  },
+  {
+    "c": "Floret",
+    "credit_reason": "net_gain_after_visibility_gap",
+    "first_observed_date": "2026-02-11",
+    "i": "6441",
+    "n": 1,
+    "provenance": "historical_mixed_mistagged_v1",
+    "visibility_gap_start": null
+  },
+  {
+    "c": "Mizra",
+    "credit_reason": "net_gain_after_visibility_gap",
+    "first_observed_date": "2026-02-12",
+    "i": "17701",
+    "n": 1,
+    "provenance": "historical_mixed_mistagged_v1",
+    "visibility_gap_start": null
+  },
+  {
+    "c": "Morgul",
+    "credit_reason": "net_gain_after_visibility_gap",
+    "first_observed_date": "2026-02-12",
+    "i": "28962",
+    "n": 1,
+    "provenance": "historical_mixed_mistagged_v1",
+    "visibility_gap_start": null
+  },
+  {
+    "c": "Aluminium",
+    "credit_reason": "net_gain_after_visibility_gap",
+    "first_observed_date": "2026-02-13",
+    "i": "11178",
+    "n": 1,
+    "provenance": "historical_mixed_mistagged_v1",
+    "visibility_gap_start": null
+  },
+  {
+    "c": "Griz",
+    "credit_reason": "net_gain_after_visibility_gap",
+    "first_observed_date": "2026-02-13",
+    "i": "26582",
+    "n": 1,
+    "provenance": "historical_mixed_mistagged_v1",
+    "visibility_gap_start": null
+  },
+  {
+    "c": "Griz",
+    "credit_reason": "net_gain_after_visibility_gap",
+    "first_observed_date": "2026-02-13",
+    "i": "30562",
+    "n": 1,
+    "provenance": "historical_mixed_mistagged_v1",
+    "visibility_gap_start": null
+  },
+  {
+    "c": "Phau",
+    "credit_reason": "net_gain_after_visibility_gap",
+    "first_observed_date": "2026-02-13",
+    "i": "29648",
+    "n": 1,
+    "provenance": "historical_mixed_mistagged_v1",
+    "visibility_gap_start": null
+  },
+  {
+    "c": "Pulz",
+    "credit_reason": "net_gain_after_visibility_gap",
+    "first_observed_date": "2026-02-13",
+    "i": "11435",
+    "n": 1,
+    "provenance": "historical_mixed_mistagged_v1",
+    "visibility_gap_start": null
+  },
+  {
+    "c": "Sedlec",
+    "credit_reason": "net_gain_after_visibility_gap",
+    "first_observed_date": "2026-02-13",
+    "i": "30164",
+    "n": 1,
+    "provenance": "historical_mixed_mistagged_v1",
+    "visibility_gap_start": null
+  },
+  {
+    "c": "Tenor",
+    "credit_reason": "net_gain_after_visibility_gap",
+    "first_observed_date": "2026-02-13",
+    "i": "19549",
+    "n": 1,
+    "provenance": "historical_mixed_mistagged_v1",
+    "visibility_gap_start": null
+  },
+  {
+    "c": "Trackerdrei",
+    "credit_reason": "net_gain_after_visibility_gap",
+    "first_observed_date": "2026-02-13",
+    "i": "11601",
+    "n": 1,
+    "provenance": "historical_mixed_mistagged_v1",
+    "visibility_gap_start": null
+  },
+  {
+    "c": "Amile",
+    "credit_reason": "net_gain_after_visibility_gap",
+    "first_observed_date": "2026-02-14",
+    "i": "26764",
+    "n": 1,
+    "provenance": "historical_mixed_mistagged_v1",
+    "visibility_gap_start": null
+  },
+  {
+    "c": "Zumir",
+    "credit_reason": "net_gain_after_visibility_gap",
+    "first_observed_date": "2026-02-14",
+    "i": "30506",
+    "n": 1,
+    "provenance": "historical_mixed_mistagged_v1",
+    "visibility_gap_start": null
+  },
+  {
+    "c": "Sorrel",
+    "credit_reason": "net_gain_after_visibility_gap",
+    "first_observed_date": "2026-02-15",
+    "i": "16803",
+    "n": 1,
+    "provenance": "historical_mixed_mistagged_v1",
+    "visibility_gap_start": null
+  },
+  {
+    "c": "Legendz",
+    "credit_reason": "net_gain_after_visibility_gap",
+    "first_observed_date": "2026-02-16",
+    "i": "25204",
+    "n": 1,
+    "provenance": "historical_mixed_mistagged_v1",
+    "visibility_gap_start": null
+  },
+  {
+    "c": "Legendz",
+    "credit_reason": "net_gain_after_visibility_gap",
+    "first_observed_date": "2026-02-16",
+    "i": "4523",
+    "n": 1,
+    "provenance": "historical_mixed_mistagged_v1",
+    "visibility_gap_start": null
+  },
+  {
+    "c": "Trackyourmom",
+    "credit_reason": "net_gain_after_visibility_gap",
+    "first_observed_date": "2026-02-16",
+    "i": "11621",
+    "n": 1,
+    "provenance": "historical_mixed_mistagged_v1",
+    "visibility_gap_start": null
+  },
+  {
+    "c": "Trackyourmom",
+    "credit_reason": "net_gain_after_visibility_gap",
+    "first_observed_date": "2026-02-16",
+    "i": "25203",
+    "n": 1,
+    "provenance": "historical_mixed_mistagged_v1",
+    "visibility_gap_start": null
+  },
+  {
+    "c": "Antihero",
+    "credit_reason": "net_gain_after_visibility_gap",
+    "first_observed_date": "2026-02-17",
+    "i": "1157",
+    "n": 1,
+    "provenance": "historical_mixed_mistagged_v1",
+    "visibility_gap_start": null
+  },
+  {
+    "c": "Antihero",
+    "credit_reason": "net_gain_after_visibility_gap",
+    "first_observed_date": "2026-02-17",
+    "i": "25198",
+    "n": 1,
+    "provenance": "historical_mixed_mistagged_v1",
+    "visibility_gap_start": null
+  },
+  {
+    "c": "Antihero",
+    "credit_reason": "net_gain_after_visibility_gap",
+    "first_observed_date": "2026-02-17",
+    "i": "27258",
+    "n": 1,
+    "provenance": "historical_mixed_mistagged_v1",
+    "visibility_gap_start": null
+  },
+  {
+    "c": "Mezum",
+    "credit_reason": "net_gain_after_visibility_gap",
+    "first_observed_date": "2026-02-17",
+    "i": "17701",
+    "n": 1,
+    "provenance": "historical_mixed_mistagged_v1",
+    "visibility_gap_start": null
+  },
+  {
+    "c": "Michelangelo",
+    "credit_reason": "net_gain_after_visibility_gap",
+    "first_observed_date": "2026-02-18",
+    "i": "1137",
+    "n": 1,
+    "provenance": "historical_mixed_mistagged_v1",
+    "visibility_gap_start": null
+  },
+  {
+    "c": "Michelangelo",
+    "credit_reason": "net_gain_after_visibility_gap",
+    "first_observed_date": "2026-02-18",
+    "i": "1172",
+    "n": 1,
+    "provenance": "historical_mixed_mistagged_v1",
+    "visibility_gap_start": null
+  },
+  {
+    "c": "Michelangelo",
+    "credit_reason": "net_gain_after_visibility_gap",
+    "first_observed_date": "2026-02-18",
+    "i": "27321",
+    "n": 1,
+    "provenance": "historical_mixed_mistagged_v1",
+    "visibility_gap_start": null
+  },
+  {
+    "c": "Bees",
+    "credit_reason": "net_gain_after_visibility_gap",
+    "first_observed_date": "2026-02-19",
+    "i": "26780",
+    "n": 1,
+    "provenance": "historical_mixed_mistagged_v1",
+    "visibility_gap_start": null
+  },
+  {
+    "c": "Buylow",
+    "credit_reason": "net_gain_after_visibility_gap",
+    "first_observed_date": "2026-02-19",
+    "i": "26772",
+    "n": 1,
+    "provenance": "historical_mixed_mistagged_v1",
+    "visibility_gap_start": null
+  },
+  {
+    "c": "Selva",
+    "credit_reason": "net_gain_after_visibility_gap",
+    "first_observed_date": "2026-02-19",
+    "i": "20431",
+    "n": 1,
+    "provenance": "historical_mixed_mistagged_v1",
+    "visibility_gap_start": null
+  },
+  {
+    "c": "Traderjane",
+    "credit_reason": "net_gain_after_visibility_gap",
+    "first_observed_date": "2026-02-19",
+    "i": "29046",
+    "n": 2,
+    "provenance": "historical_mixed_mistagged_v1",
+    "visibility_gap_start": null
+  },
+  {
+    "c": "Beanwolf",
+    "credit_reason": "net_gain_after_visibility_gap",
+    "first_observed_date": "2026-02-20",
+    "i": "13647",
+    "n": 1,
+    "provenance": "historical_mixed_mistagged_v1",
+    "visibility_gap_start": null
+  },
+  {
+    "c": "Kreavsnika",
+    "credit_reason": "net_gain_after_visibility_gap",
+    "first_observed_date": "2026-02-20",
+    "i": "7941",
+    "n": 1,
+    "provenance": "historical_mixed_mistagged_v1",
+    "visibility_gap_start": null
+  }
+]

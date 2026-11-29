@@ -1,0 +1,6 @@
+{
+  "ledger_written_before_state": true,
+  "crash_after_ledger_before_state": "restart reprocesses; idempotent single credit",
+  "ingest_visibility_failure": "sys.exit(1) \u2014 no commit of partial recovery",
+  "pass": true
+}

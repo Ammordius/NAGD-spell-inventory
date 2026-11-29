@@ -1,0 +1,55 @@
+{
+  "deterministic": true,
+  "ledger_hashes_match": true,
+  "runs": [
+    {
+      "ledger_events": 8660,
+      "ledger_hash": "785620e94f5fc2aec5127006e6d0045a25b64dd7f50f5c89fa85101a301a1c6e",
+      "metrics": {
+        "aa_interval_events": 29,
+        "era_skipped_days": 6,
+        "identity_breakpoint_quarantines": 31,
+        "initial_observation_episodes": 1262,
+        "ledger_event_count": 8660,
+        "mixed_recovered": 485,
+        "open_visibility_gaps_seeded": 1090,
+        "quarantined_episodes": 41,
+        "recoverable_gear_removals": 5643,
+        "recoverable_net_gear_acquisitions": 5337,
+        "recoverable_tracked_loot_acquisitions": 479,
+        "recovered_change_episodes": 571,
+        "sparse_restore_quarantines": 10,
+        "total_visibility_episodes": 1874,
+        "unique_affected_characters": 1744,
+        "visibility_only_episodes": 0
+      },
+      "run": 1,
+      "state_hash": "9a540cdcd02d5e78c6e47a48362ba64f3d0ea9004f0f87e01fc4d1ecaa4a63c9"
+    },
+    {
+      "ledger_events": 8660,
+      "ledger_hash": "785620e94f5fc2aec5127006e6d0045a25b64dd7f50f5c89fa85101a301a1c6e",
+      "metrics": {
+        "aa_interval_events": 29,
+        "era_skipped_days": 6,
+        "identity_breakpoint_quarantines": 31,
+        "initial_observation_episodes": 1262,
+        "ledger_event_count": 8660,
+        "mixed_recovered": 485,
+        "open_visibility_gaps_seeded": 1090,
+        "quarantined_episodes": 41,
+        "recoverable_gear_removals": 5643,
+        "recoverable_net_gear_acquisitions": 5337,
+        "recoverable_tracked_loot_acquisitions": 479,
+        "recovered_change_episodes": 571,
+        "sparse_restore_quarantines": 10,
+        "total_visibility_episodes": 1874,
+        "unique_affected_characters": 1744,
+        "visibility_only_episodes": 0
+      },
+      "run": 2,
+      "state_hash": "9a540cdcd02d5e78c6e47a48362ba64f3d0ea9004f0f87e01fc4d1ecaa4a63c9"
+    }
+  ],
+  "state_hashes_match": true
+}

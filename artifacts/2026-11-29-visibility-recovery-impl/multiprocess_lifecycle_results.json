@@ -1,0 +1,18 @@
+{
+  "tests_run": 4,
+  "failures": 0,
+  "errors": 0,
+  "was_successful": true,
+  "scenarios": [
+    "day1_to_day7_lifecycle",
+    "incomplete_dump_fail_closed",
+    "missing_calendar_date_not_anonymity",
+    "interrupt_ledger_before_state_idempotent_restart"
+  ],
+  "day4_credits_DE_once": true,
+  "day4_C_removal": true,
+  "day5_F_ordinary_no_ledger": true,
+  "day7_no_acquisitions": true,
+  "day4_reprocess_no_duplicate": true,
+  "restart_preserves_freeze": true
+}

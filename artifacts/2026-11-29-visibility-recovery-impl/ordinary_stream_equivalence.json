@@ -1,0 +1,7 @@
+{
+  "gear_events_identical_recovery_on_off": true,
+  "sample_range": "2026-06-01..2026-06-03",
+  "event_count": 2216,
+  "unified_acquisition_ordinary_preserved": true,
+  "note": "Authoritative inventory reconstruction uses gear_events+baseline only; recovery ledger is display attribution"
+}

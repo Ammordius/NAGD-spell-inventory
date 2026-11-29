@@ -1,0 +1,8 @@
+{
+  "mixed_mistagged_ledger_events": 4563,
+  "open_gaps_seeded": 1090,
+  "ordinary_stream": "unchanged (gear_events not rewritten)",
+  "recovered_acquisition_units": 5337,
+  "recovered_removal_units": 5643,
+  "recovered_tracked_acquisition_units": 479
+}

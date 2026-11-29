@@ -1,0 +1,22 @@
+{
+  "aa_interval_events": 0,
+  "aa_leaderboard_eligible_count": 0,
+  "add_units": 5337,
+  "by_provenance": {
+    "historical_mixed_mistagged_v1": 4563,
+    "historical_visibility_gap_restore": 4097
+  },
+  "by_subtype": {
+    "mis_tagged_v1": 4563
+  },
+  "failure_count": 0,
+  "failures": [],
+  "failures_sample": [],
+  "ledger_event_count": 8660,
+  "missing_fields": 0,
+  "pass": true,
+  "pre_evidence_count": 0,
+  "removal_units": 5643,
+  "shard_mismatches": 0,
+  "undistinguished": 0
+}

@@ -1,0 +1,32 @@
+{
+  "arm_a_existing_compare": {
+    "ordinary_add_units": 30997,
+    "ordinary_remove_units": 21061,
+    "visibility_events": 689
+  },
+  "arm_b_visibility_recovery": {
+    "aa_interval_events": 4,
+    "fail_closed": null,
+    "ledger_add_units": 594,
+    "ledger_event_units": 811,
+    "ledger_remove_units": 217,
+    "reason": null,
+    "skipped": false,
+    "transitions": 281
+  },
+  "comparison_kind": "interval_comparison",
+  "export_stamp": "unknown",
+  "latest_shard_date": "2026-11-26",
+  "live_character_count": 39116,
+  "live_character_sha256": "eff824be4692243f3eecde1ff649971df0420587aaea4fc2d094a89bb1597d5b",
+  "live_inventory_character_count": 38978,
+  "live_inventory_sha256": "f48e883cd81c07bc517661a5a48892f8a2dbbe56c9adb40fe3ba499a4c174a9c",
+  "notes": [
+    "Ordinary Arm A counts exclude visibility rows (existing behavior).",
+    "Arm B ledger rows are attribution-only and do not rewrite gear_events.",
+    "If comparison_kind is interval_comparison, recovered counts mix calendar gaps with visibility.",
+    "comparison_kind remains interval_comparison \u2014 NOT a daily comparison. Live consecutive-day is an outstanding operational gate; fixture Day1-7 proof is in multiprocess_lifecycle_results.json."
+  ],
+  "outstanding_operational_gate": "live_consecutive_day_validation",
+  "workspace_stamp": "Sun Jul  5 16:30:26 UTC 2026"
+}

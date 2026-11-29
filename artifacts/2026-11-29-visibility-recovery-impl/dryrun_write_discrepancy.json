@@ -1,0 +1,81 @@
+{
+  "committed_ledger": {
+    "add_units": 5337,
+    "canonical_hash": "785620e94f5fc2aec5127006e6d0045a25b64dd7f50f5c89fa85101a301a1c6e",
+    "event_count": 8660,
+    "tracked_add_units": 479
+  },
+  "differing_records": {
+    "only_in_committed_ledger": [],
+    "only_in_fresh_replay": []
+  },
+  "explanation": [
+    "Fresh replay matches committed ledger event keys exactly; phase0 vs final metric drift is not present in current code+inputs.",
+    "Documented phase0\u2192final metric delta: acquisitions +52, tracked +1, ledger_events +27.",
+    "Current fresh replay reproduces FINAL metrics (5337/479), not phase0 (5285/478). Root cause of historical phase0 under-count: earlier credit_decisions / code revision between phase0 dry-run and --write (episode taxonomy identical; only credited add units and ledger event count moved)."
+  ],
+  "final_backfill_metrics": {
+    "aa_interval_events": 29,
+    "era_skipped_days": 6,
+    "identity_breakpoint_quarantines": 31,
+    "initial_observation_episodes": 1262,
+    "ledger_event_count": 8660,
+    "mixed_recovered": 485,
+    "open_visibility_gaps_seeded": 1090,
+    "quarantined_episodes": 41,
+    "recoverable_gear_removals": 5643,
+    "recoverable_net_gear_acquisitions": 5337,
+    "recoverable_tracked_loot_acquisitions": 479,
+    "recovered_change_episodes": 571,
+    "sparse_restore_quarantines": 10,
+    "total_visibility_episodes": 1874,
+    "unique_affected_characters": 1744,
+    "visibility_only_episodes": 0
+  },
+  "foreign_episode_ids_in_committed": [],
+  "fresh_ledger": {
+    "add_units": 5337,
+    "canonical_hash": "785620e94f5fc2aec5127006e6d0045a25b64dd7f50f5c89fa85101a301a1c6e",
+    "event_count": 8660,
+    "tracked_add_units": 479
+  },
+  "fresh_replay_metrics": {
+    "aa_interval_events": 29,
+    "era_skipped_days": 6,
+    "identity_breakpoint_quarantines": 31,
+    "initial_observation_episodes": 1262,
+    "ledger_event_count": 8660,
+    "mixed_recovered": 485,
+    "open_visibility_gaps_seeded": 1090,
+    "quarantined_episodes": 41,
+    "recoverable_gear_removals": 5643,
+    "recoverable_net_gear_acquisitions": 5337,
+    "recoverable_tracked_loot_acquisitions": 479,
+    "recovered_change_episodes": 571,
+    "sparse_restore_quarantines": 10,
+    "total_visibility_episodes": 1874,
+    "unique_affected_characters": 1744,
+    "visibility_only_episodes": 0
+  },
+  "match_fresh_to_committed": true,
+  "only_committed_count": 0,
+  "only_fresh_count": 0,
+  "phase0_metrics": {
+    "aa_interval_events": 29,
+    "era_skipped_days": 6,
+    "identity_breakpoint_quarantines": 31,
+    "initial_observation_episodes": 1262,
+    "ledger_event_count": 8633,
+    "mixed_recovered": 485,
+    "open_visibility_gaps_seeded": 1090,
+    "quarantined_episodes": 41,
+    "recoverable_gear_removals": 5643,
+    "recoverable_net_gear_acquisitions": 5285,
+    "recoverable_tracked_loot_acquisitions": 478,
+    "recovered_change_episodes": 571,
+    "sparse_restore_quarantines": 10,
+    "total_visibility_episodes": 1874,
+    "unique_affected_characters": 1744,
+    "visibility_only_episodes": 0
+  }
+}

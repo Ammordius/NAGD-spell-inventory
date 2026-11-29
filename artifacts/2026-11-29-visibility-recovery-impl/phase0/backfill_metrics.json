@@ -1,0 +1,18 @@
+{
+  "aa_interval_events": 29,
+  "era_skipped_days": 6,
+  "identity_breakpoint_quarantines": 31,
+  "initial_observation_episodes": 1262,
+  "ledger_event_count": 8633,
+  "mixed_recovered": 485,
+  "open_visibility_gaps_seeded": 1090,
+  "quarantined_episodes": 41,
+  "recoverable_gear_removals": 5643,
+  "recoverable_net_gear_acquisitions": 5285,
+  "recoverable_tracked_loot_acquisitions": 478,
+  "recovered_change_episodes": 571,
+  "sparse_restore_quarantines": 10,
+  "total_visibility_episodes": 1874,
+  "unique_affected_characters": 1744,
+  "visibility_only_episodes": 0
+}

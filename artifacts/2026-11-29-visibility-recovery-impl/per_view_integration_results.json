@@ -1,0 +1,95 @@
+{
+  "ordinary_stream_equivalence_enable_disable": true,
+  "pass": true,
+  "sample_count": 2,
+  "samples": [
+    {
+      "character": "Munga",
+      "consumers": {
+        "char_timeline": {
+          "notes": "buildTrackedGearEventLog + \u2021 + By Zone \u2021",
+          "wired": true
+        },
+        "daily_delta_html": {
+          "notes": "server merge via recovered_adds_by_date; visibility double-count suppressed",
+          "wired": true
+        },
+        "delta_history": {
+          "notes": "buildRangeTrackedRows merges recovery in range",
+          "wired": true
+        },
+        "item_timeline": {
+          "notes": "buildItemEventLog merges recovery adds with \u2021",
+          "wired": true
+        },
+        "raid_zone_attribution": {
+          "implies_kill_day": false,
+          "policy": "source_label_present_not_kill_attribution",
+          "zone": null
+        },
+        "unified_acquisition_merge": {
+          "correct_date": true,
+          "include_once": true
+        },
+        "unique_reacquire": {
+          "notes": "chronological_credit_decisions; later reacquire does not suppress restore credit"
+        },
+        "weekly_monthly_aa_hp": {
+          "includes_recovery_gear": false,
+          "notes": "AA/HP leaderboards only; recovery AA leaderboard_eligible=false"
+        }
+      },
+      "first_observed_date": "2026-02-25",
+      "item_id": "29686",
+      "kind": "genuine_visibility_gap",
+      "provenance": "historical_visibility_gap_restore",
+      "subtype": null,
+      "tooltip": "Recovered after Magelo visibility gap (2026-02-23 \u2192 2026-02-25). Attribution is the restoration export date, not a confirmed raid kill day.",
+      "tooltip_distinguishes": true
+    },
+    {
+      "character": "Juliah",
+      "consumers": {
+        "char_timeline": {
+          "notes": "buildTrackedGearEventLog + \u2021 + By Zone \u2021",
+          "wired": true
+        },
+        "daily_delta_html": {
+          "notes": "server merge via recovered_adds_by_date; visibility double-count suppressed",
+          "wired": true
+        },
+        "delta_history": {
+          "notes": "buildRangeTrackedRows merges recovery in range",
+          "wired": true
+        },
+        "item_timeline": {
+          "notes": "buildItemEventLog merges recovery adds with \u2021",
+          "wired": true
+        },
+        "raid_zone_attribution": {
+          "implies_kill_day": false,
+          "policy": "source_label_present_not_kill_attribution",
+          "zone": "Vex Thal"
+        },
+        "unified_acquisition_merge": {
+          "correct_date": true,
+          "include_once": true
+        },
+        "unique_reacquire": {
+          "notes": "chronological_credit_decisions; later reacquire does not suppress restore credit"
+        },
+        "weekly_monthly_aa_hp": {
+          "includes_recovery_gear": false,
+          "notes": "AA/HP leaderboards only; recovery AA leaderboard_eligible=false"
+        }
+      },
+      "first_observed_date": "2026-02-10",
+      "item_id": "26757",
+      "kind": "historical_mistagged",
+      "provenance": "historical_mixed_mistagged_v1",
+      "subtype": "mis_tagged_v1",
+      "tooltip": "Corrected historically misclassified cumulative delta (observed 2026-02-10). Attribution is the original observed change date, not a confirmed raid kill day.",
+      "tooltip_distinguishes": true
+    }
+  ]
+}
