@@ -3,13 +3,13 @@ name: Daily Spell Inventory Update
 # Artifact retention: set to 3 days via upload step to stay under 500MB limit (~40MB per run).
 on:
   schedule:
-    # Staggered off-peak crons across the 24h TAKP export window (export runs ~16:30 UTC).
-    # Multiple triggers protect against GitHub Actions schedule delays/drops; schedule-gate
-    # fast-skips redundant retries once the day's export is in manifest + Actions cache.
-    - cron: '47 16 * * *'
-    - cron: '23 22 * * *'
-    - cron: '17 4 * * *'
-    - cron: '11 11 * * *'
+    # Staggered off-peak crons across the 24h TAKP export window (export finishes ~16:30:30 UTC).
+    # Primary targets right after the dump (16:37 UTC); retries cover GitHub Actions schedule
+    # delays/drops, and schedule-gate fast-skips redundant runs once manifest + cache are populated.
+    - cron: '37 16 * * *'
+    - cron: '19 18 * * *'
+    - cron: '17 1 * * *'
+    - cron: '11 10 * * *'
   workflow_dispatch:  # Allow manual trigger
     inputs:
       previous_date_override:
