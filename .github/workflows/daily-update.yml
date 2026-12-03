@@ -3,9 +3,20 @@ name: Daily Spell Inventory Update
 # Artifact retention: set to 3 days via upload step to stay under 500MB limit (~40MB per run).
 on:
   schedule:
-    # Run daily at 16:40 UTC (10 minutes after Magelo update at 16:30 UTC)
-    - cron: '40 16 * * *'
+    # Staggered off-peak crons across the 24h TAKP export window (export runs ~16:30 UTC).
+    # Multiple triggers protect against GitHub Actions schedule delays/drops; schedule-gate
+    # fast-skips redundant retries once the day's export is in manifest + Actions cache.
+    - cron: '47 16 * * *'
+    - cron: '23 22 * * *'
+    - cron: '17 4 * * *'
+    - cron: '11 11 * * *'
   workflow_dispatch:  # Allow manual trigger
+    inputs:
+      previous_date_override:
+        description: "Optional YYYY-MM-DD previous dump cache date (e.g. 2-day delta after a missed day)"
+        required: false
+        type: string
+        default: ""
   push:
     branches:
       - main
@@ -15,7 +26,81 @@ env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
 jobs:
+  schedule-gate:
+    runs-on: ubuntu-latest
+    outputs:
+      should_run: ${{ steps.decide.outputs.should_run }}
+    steps:
+    - name: Fast-pass non-schedule triggers
+      if: github.event_name != 'schedule'
+      run: echo "Non-schedule event (${{ github.event_name }}); proceeding to full build."
+
+    - name: Checkout repository (schedule gate)
+      if: github.event_name == 'schedule'
+      uses: actions/checkout@v6
+
+    - name: Check TAKP export date (schedule gate)
+      if: github.event_name == 'schedule'
+      id: check-date
+      run: |
+        EXPORT_PAGE=$(curl -sL "https://www.takproject.net/magelo/export/")
+        UPDATE_DATE_RAW=$(echo "$EXPORT_PAGE" | grep -oE '<span[^>]*class="updated"[^>]*>[^<]*</span>' | head -1 || true)
+        if [ -n "$UPDATE_DATE_RAW" ]; then
+          UPDATE_DATE=$(echo "$UPDATE_DATE_RAW" | sed 's/<[^>]*>//g' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//' | sed 's/[[:space:]]\+/ /g')
+        else
+          UPDATE_DATE=$(echo "$EXPORT_PAGE" | grep -oE '[A-Z][a-z]{2} [A-Z][a-z]{2}\s+[0-9]{1,2} [0-9]{2}:[0-9]{2}:[0-9]{2} UTC [0-9]{4}' | head -1 | sed 's/[[:space:]]\+/ /g' || true)
+        fi
+        if [ -n "$UPDATE_DATE" ]; then
+          export UPDATE_DATE_VAR="$UPDATE_DATE"
+          NORM=$(python3 -c "import os; from datetime import datetime; dt = datetime.strptime(os.environ['UPDATE_DATE_VAR'], '%a %b %d %H:%M:%S UTC %Y'); print(dt.strftime('%Y-%m-%d'))" 2>/dev/null || echo "unknown")
+        else
+          NORM="unknown"
+        fi
+        echo "normalized_date=$NORM" >> $GITHUB_OUTPUT
+        echo "Schedule gate export date: $NORM"
+
+    - name: Check if export date is already in gear_events manifest
+      if: github.event_name == 'schedule' && steps.check-date.outputs.normalized_date != 'unknown'
+      id: check-manifest
+      run: |
+        if python3 scripts/check_gear_manifest_date.py --date "${{ steps.check-date.outputs.normalized_date }}"; then
+          echo "in_manifest=true" >> $GITHUB_OUTPUT
+          echo "✓ ${{ steps.check-date.outputs.normalized_date }} already in gear_events manifest"
+        else
+          echo "in_manifest=false" >> $GITHUB_OUTPUT
+          echo "Date ${{ steps.check-date.outputs.normalized_date }} not yet in gear_events manifest"
+        fi
+
+    - name: Probe Actions cache for today's dump (lookup-only)
+      if: github.event_name == 'schedule' && steps.check-manifest.outputs.in_manifest == 'true'
+      id: probe-cache
+      uses: actions/cache/restore@v5
+      with:
+        path: |
+          character/TAKP_character.txt
+          inventory/TAKP_character_inventory.txt
+          .magelo_update_date
+        key: magelo-dump-${{ steps.check-date.outputs.normalized_date }}
+        lookup-only: true
+
+    - name: Decide whether scheduled run is needed
+      id: decide
+      run: |
+        if [ "${{ github.event_name }}" != "schedule" ]; then
+          echo "should_run=true" >> $GITHUB_OUTPUT
+          exit 0
+        fi
+        if [ "${{ steps.check-manifest.outputs.in_manifest }}" == "true" ] && [ "${{ steps.probe-cache.outputs.cache-hit }}" == "true" ]; then
+          echo "✓ Export ${{ steps.check-date.outputs.normalized_date }} already processed (manifest + cache present); skipping redundant scheduled retry."
+          echo "should_run=false" >> $GITHUB_OUTPUT
+        else
+          echo "Export ${{ steps.check-date.outputs.normalized_date }} not yet processed; running full update."
+          echo "should_run=true" >> $GITHUB_OUTPUT
+        fi
+
   update-spell-inventory:
+    needs: schedule-gate
+    if: needs.schedule-gate.outputs.should_run == 'true'
     runs-on: ubuntu-latest
     outputs:
       normalized_date: ${{ steps.check-update.outputs.normalized_date }}
@@ -90,13 +175,30 @@ jobs:
     
     - name: Calculate yesterday's date
       id: yesterday
+      env:
+        PREVIOUS_DATE_OVERRIDE: ${{ inputs.previous_date_override }}
       run: |
-        if [ "${{ steps.check-update.outputs.normalized_date }}" != "unknown" ]; then
+        OVERRIDE=$(echo "$PREVIOUS_DATE_OVERRIDE" | tr -d '[:space:]')
+        if [ -n "$OVERRIDE" ]; then
+          if ! echo "$OVERRIDE" | grep -qE '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'; then
+            echo "::error::Invalid previous_date_override '$OVERRIDE' (expected YYYY-MM-DD)"
+            exit 1
+          fi
+          echo "yesterday_date=$OVERRIDE" >> $GITHUB_OUTPUT
+          echo "two_days_ago_date=" >> $GITHUB_OUTPUT
+          echo "is_override=true" >> $GITHUB_OUTPUT
+          echo "Using manual previous_date_override: $OVERRIDE"
+        elif [ "${{ steps.check-update.outputs.normalized_date }}" != "unknown" ]; then
           YESTERDAY=$(python3 -c "from datetime import datetime, timedelta; dt = datetime.strptime('${{ steps.check-update.outputs.normalized_date }}', '%Y-%m-%d'); print((dt - timedelta(days=1)).strftime('%Y-%m-%d'))" 2>/dev/null || echo "")
+          TWO_DAYS_AGO=$(python3 -c "from datetime import datetime, timedelta; dt = datetime.strptime('${{ steps.check-update.outputs.normalized_date }}', '%Y-%m-%d'); print((dt - timedelta(days=2)).strftime('%Y-%m-%d'))" 2>/dev/null || echo "")
           echo "yesterday_date=$YESTERDAY" >> $GITHUB_OUTPUT
-          echo "Yesterday's date: $YESTERDAY"
+          echo "two_days_ago_date=$TWO_DAYS_AGO" >> $GITHUB_OUTPUT
+          echo "is_override=false" >> $GITHUB_OUTPUT
+          echo "Yesterday's date: $YESTERDAY (2-day fallback: $TWO_DAYS_AGO)"
         else
           echo "yesterday_date=" >> $GITHUB_OUTPUT
+          echo "two_days_ago_date=" >> $GITHUB_OUTPUT
+          echo "is_override=false" >> $GITHUB_OUTPUT
         fi
     
     - name: Restore yesterday's cache (to get previous files)
@@ -110,16 +212,47 @@ jobs:
           .magelo_update_date
         # Never use an empty date segment (would become key "magelo-dump-" and match unrelated caches).
         key: magelo-dump-${{ steps.yesterday.outputs.yesterday_date || format('invalid-no-yesterday-{0}', github.run_id) }}
+
+    - name: Fallback restore 2-days-ago cache (exact key only, when yesterday missed)
+      if: steps.cache-yesterday.outputs.cache-hit != 'true' && steps.yesterday.outputs.two_days_ago_date != '' && steps.yesterday.outputs.is_override != 'true'
+      uses: actions/cache/restore@v5
+      id: cache-two-days-ago
+      continue-on-error: true
+      with:
+        path: |
+          character/TAKP_character.txt
+          inventory/TAKP_character_inventory.txt
+          .magelo_update_date
+        key: magelo-dump-${{ steps.yesterday.outputs.two_days_ago_date }}
+
+    - name: Resolve previous dump cache date
+      id: prev-cache
+      run: |
+        if [ "${{ steps.cache-yesterday.outputs.cache-hit }}" == "true" ]; then
+          echo "previous_date=${{ steps.yesterday.outputs.yesterday_date }}" >> $GITHUB_OUTPUT
+          echo "cache_hit=true" >> $GITHUB_OUTPUT
+          echo "used_two_day_fallback=false" >> $GITHUB_OUTPUT
+          echo "✓ Resolved previous dump cache: magelo-dump-${{ steps.yesterday.outputs.yesterday_date }}"
+        elif [ "${{ steps.cache-two-days-ago.outputs.cache-hit }}" == "true" ]; then
+          echo "previous_date=${{ steps.yesterday.outputs.two_days_ago_date }}" >> $GITHUB_OUTPUT
+          echo "cache_hit=true" >> $GITHUB_OUTPUT
+          echo "used_two_day_fallback=true" >> $GITHUB_OUTPUT
+          echo "::warning::Yesterday cache magelo-dump-${{ steps.yesterday.outputs.yesterday_date }} missed; using 2-day fallback cache magelo-dump-${{ steps.yesterday.outputs.two_days_ago_date }} (2-day delta span)."
+        else
+          echo "previous_date=${{ steps.yesterday.outputs.yesterday_date }}" >> $GITHUB_OUTPUT
+          echo "cache_hit=false" >> $GITHUB_OUTPUT
+          echo "used_two_day_fallback=false" >> $GITHUB_OUTPUT
+        fi
     
     - name: Copy yesterday's files to previous (before restoring today's cache)
-      if: steps.cache-yesterday.outputs.cache-hit == 'true'
+      if: steps.prev-cache.outputs.cache_hit == 'true'
       run: |
-        echo "Checking for yesterday's files from cache key: magelo-dump-${{ steps.yesterday.outputs.yesterday_date }}"
+        echo "Checking for previous files from cache key: magelo-dump-${{ steps.prev-cache.outputs.previous_date }}"
         
         # Create directories if needed
         mkdir -p character inventory
         
-        # IMPORTANT: At this point, TAKP_character.txt should contain YESTERDAY's data
+        # IMPORTANT: At this point, TAKP_character.txt should contain previous day's data
         # (from the cache restore above). We copy it to _previous.txt BEFORE
         # "Cache magelo dump files" overwrites it with today's data.
         
@@ -127,16 +260,16 @@ jobs:
           # Save the date from yesterday's file if it exists
           if [ -f ".magelo_update_date" ]; then
             YESTERDAY_DATE=$(head -1 .magelo_update_date)
-            echo "Yesterday's date from cache: $YESTERDAY_DATE"
+            echo "Previous date from cache: $YESTERDAY_DATE"
           fi
           
           cp character/TAKP_character.txt character/.delta_yesterday_character.txt
-          echo "✓ Backed up yesterday character dump (verify before _previous copy)"
+          echo "✓ Backed up previous character dump (verify before _previous copy)"
           ls -lh character/.delta_yesterday_character.txt
           echo "File size: $(wc -l < character/.delta_yesterday_character.txt) lines"
           if [ -f ".magelo_update_date" ]; then
             cp .magelo_update_date .delta_yesterday_magelo_date.txt
-            echo "✓ Backed up yesterday stamp:"; head -1 .delta_yesterday_magelo_date.txt
+            echo "✓ Backed up previous stamp:"; head -1 .delta_yesterday_magelo_date.txt
           fi
           
           # Verify the backup succeeded
@@ -145,14 +278,14 @@ jobs:
             exit 1
           fi
         else
-          echo "⚠ Yesterday's character file not found in cache"
-          echo "Cache key used: magelo-dump-${{ steps.yesterday.outputs.yesterday_date }}"
-          echo "This means yesterday's cache doesn't exist - delta page cannot be generated"
+          echo "⚠ Previous character file not found in cache"
+          echo "Cache key used: magelo-dump-${{ steps.prev-cache.outputs.previous_date }}"
+          echo "This means previous cache doesn't exist - delta page cannot be generated"
         fi
         
         if [ -f "inventory/TAKP_character_inventory.txt" ]; then
           cp inventory/TAKP_character_inventory.txt inventory/.delta_yesterday_inventory.txt
-          echo "✓ Backed up yesterday inventory dump"
+          echo "✓ Backed up previous inventory dump"
           ls -lh inventory/.delta_yesterday_inventory.txt
           echo "File size: $(wc -l < inventory/.delta_yesterday_inventory.txt) lines"
           
@@ -161,20 +294,20 @@ jobs:
             exit 1
           fi
         else
-          echo "⚠ Yesterday's inventory file not found in cache"
+          echo "⚠ Previous inventory file not found in cache"
         fi
         
         if [ -f "character/.delta_yesterday_character.txt" ] && [ -f "inventory/.delta_yesterday_inventory.txt" ]; then
-          echo "✓ Yesterday backups ready for fingerprint verify (not copied to _previous yet)"
+          echo "✓ Previous backups ready for fingerprint verify (not copied to _previous yet)"
         else
-          echo "⚠ No yesterday backups - delta page will not be generated"
-          echo "This is expected if yesterday's cache doesn't exist or expired"
+          echo "⚠ No previous backups - delta page will not be generated"
+          echo "This is expected if previous cache doesn't exist or expired"
         fi
     
     - name: Note when yesterday Magelo cache missed
-      if: steps.cache-yesterday.outputs.cache-hit != 'true'
+      if: steps.prev-cache.outputs.cache_hit != 'true'
       run: |
-        echo "::warning::Yesterday Actions cache miss for magelo-dump-${{ steps.yesterday.outputs.yesterday_date }} — not populating _previous from workspace files (avoids quarter-scale delta.html). Delta will be skipped unless dated local archives exist."
+        echo "::warning::Previous Actions cache miss for magelo-dump-${{ steps.yesterday.outputs.yesterday_date }} (and 2-day fallback magelo-dump-${{ steps.yesterday.outputs.two_days_ago_date }}) — not populating _previous from workspace files (avoids quarter-scale delta.html). Delta will be skipped unless dated local archives exist."
     
     - name: Restore today's magelo dump cache (exact key only)
       uses: actions/cache/restore@v5
@@ -380,19 +513,19 @@ jobs:
         done
         ls -la delta_snapshots/baseline_master*.json.gz 2>/dev/null || echo "No baseline_master*.json.gz present"
 
-    # Verify _previous from early yesterday backup (no second cache restore — same key
+    # Verify _previous from early previous-day backup (no second cache restore — same key
     # cannot be restored twice per job, and extra cache paths break version match).
     - name: Fail if yesterday Magelo cache missing for delta
-      if: steps.yesterday.outputs.yesterday_date != '' && steps.cache-yesterday.outputs.cache-hit != 'true'
+      if: steps.prev-cache.outputs.previous_date != '' && steps.prev-cache.outputs.cache_hit != 'true'
       run: |
-        echo "::error::No Actions cache hit for magelo-dump-${{ steps.yesterday.outputs.yesterday_date }}. Delta needs the prior day's dump cache (see Caches in repo settings). Yesterday's date from export: ${{ steps.yesterday.outputs.yesterday_date }}"
+        echo "::error::No Actions cache hit for magelo-dump-${{ steps.yesterday.outputs.yesterday_date }} or 2-day fallback magelo-dump-${{ steps.yesterday.outputs.two_days_ago_date }}. Delta needs a prior dump cache within 2 days (see Caches in repo settings)."
         exit 1
 
     - name: Prepare _previous from yesterday cache (verify or skip stale)
       id: prepare-previous
-      if: steps.yesterday.outputs.yesterday_date != '' && steps.cache-yesterday.outputs.cache-hit == 'true'
+      if: steps.prev-cache.outputs.previous_date != '' && steps.prev-cache.outputs.cache_hit == 'true'
       env:
-        EXPECTED_YESTERDAY_DATE: ${{ steps.yesterday.outputs.yesterday_date }}
+        EXPECTED_YESTERDAY_DATE: ${{ steps.prev-cache.outputs.previous_date }}
         EXPORT_DATE: ${{ steps.check-update.outputs.normalized_date }}
         YESTERDAY_CHAR: character/.delta_yesterday_character.txt
         YESTERDAY_INV: inventory/.delta_yesterday_inventory.txt
@@ -419,7 +552,7 @@ jobs:
         
         # Fail before generate_spell_page.py if stamps show >2 calendar days between exports (stale _previous).
         if [ -f ".magelo_previous_dump_date.txt" ] && [ -f ".magelo_update_date" ]; then
-          EXPECTED_PREVIOUS_DATE="${{ steps.yesterday.outputs.yesterday_date }}" python3 scripts/validate_magelo_delta_date_span.py
+          EXPECTED_PREVIOUS_DATE="${{ steps.prev-cache.outputs.previous_date }}" python3 scripts/validate_magelo_delta_date_span.py
         fi
     
     # Restore mob_tracker_deaths.json from last deploy so we merge with existing deaths (file is not in repo).
