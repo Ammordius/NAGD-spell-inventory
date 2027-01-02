@@ -1958,6 +1958,14 @@
       "updated": "2027-01-02T07:51:46.197776",
       "new_characters": 437,
       "new_character_events": 3930
+    },
+    "2027-01-02": {
+      "gear": 2957,
+      "char": 147,
+      "baseline_date": "2026-02-09",
+      "updated": "2027-01-02T16:55:34.662761",
+      "new_characters": 1,
+      "new_character_events": 7
     }
   },
   "eras": [
@@ -1969,7 +1977,7 @@
     {
       "baseline_date": "2026-02-09",
       "first_event": "2026-02-08",
-      "last_event": "2027-01-01"
+      "last_event": "2027-01-02"
     }
   ]
 }
