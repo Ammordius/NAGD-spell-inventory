@@ -273,6 +273,67 @@ class TestGearEventInflationGuard(unittest.TestCase):
         self.assertEqual(meta["gear"], 120)
         self.assertEqual(meta["char"], 10)
 
+    def test_guard_allows_new_character_population_influx(self):
+        td = tempfile.mkdtemp()
+        snap = os.path.join(td, "delta_snapshots")
+        ge = os.path.join(snap, "gear_events")
+        os.makedirs(ge)
+        days = {f"2026-06-{i:02d}": {"gear": 900, "char": 100} for i in range(1, 15)}
+        with open(os.path.join(ge, "manifest.json"), "w", encoding="utf-8") as f:
+            json.dump({"version": 1, "days": days}, f)
+        char_deltas = {
+            f"New{n}": {
+                "name": f"New{n}",
+                "level_change": 0,
+                "aa_total_change": 0,
+                "hp_change": 0,
+                "is_new": True,
+                "is_deleted": False,
+            }
+            for n in range(300)
+        }
+        huge_inv = {
+            f"New{n}": {"added": {str(i): 1 for i in range(200)}, "removed": {}, "item_names": {}}
+            for n in range(300)
+        }
+        gear_n, char_n = append_day_events_from_deltas(
+            char_deltas, huge_inv, "2026-06-15", snap, "2026-02-09"
+        )
+        self.assertGreater(gear_n, 50000)
+        self.assertGreater(char_n, 0)
+        with open(os.path.join(ge, "manifest.json"), encoding="utf-8") as f:
+            meta = json.load(f)["days"]["2026-06-15"]
+        self.assertEqual(meta["new_characters"], 300)
+        self.assertGreater(meta["new_character_events"], 50000)
+
+    def test_guard_still_rejects_existing_roster_inflation(self):
+        td = tempfile.mkdtemp()
+        snap = os.path.join(td, "delta_snapshots")
+        ge = os.path.join(snap, "gear_events")
+        os.makedirs(ge)
+        days = {f"2026-06-{i:02d}": {"gear": 900, "char": 100} for i in range(1, 15)}
+        with open(os.path.join(ge, "manifest.json"), "w", encoding="utf-8") as f:
+            json.dump({"version": 1, "days": days}, f)
+        char_deltas = {
+            f"Old{n}": {
+                "name": f"Old{n}",
+                "level_change": 0,
+                "aa_total_change": 50,
+                "hp_change": 0,
+                "is_new": False,
+                "is_deleted": False,
+            }
+            for n in range(300)
+        }
+        huge_inv = {
+            f"Old{n}": {"added": {str(i): 1 for i in range(200)}, "removed": {}, "item_names": {}}
+            for n in range(300)
+        }
+        gear_n, char_n = append_day_events_from_deltas(
+            char_deltas, huge_inv, "2026-06-15", snap, "2026-02-09"
+        )
+        self.assertEqual((gear_n, char_n), (0, 0))
+
     def test_guard_allows_empty_write_for_new_day(self):
         td = tempfile.mkdtemp()
         snap = os.path.join(td, "delta_snapshots")

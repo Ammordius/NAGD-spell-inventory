@@ -31,6 +31,7 @@ from gear_event_storage import (
     append_day_events_from_deltas,
     build_possession_map,
     delta_shape_to_events,
+    event_counts_excluding_new_characters,
     ever_held_from_baseline_and_events,
     filter_unique_reacquires_in_inv_deltas,
     gear_events_available,
@@ -3343,9 +3344,14 @@ def _dump_line_counts_look_stale(
     current_char_file,
     current_inv_file,
     *,
-    max_line_delta_ratio=0.05,
+    max_line_delta_ratio=0.10,
 ):
-    """Cheap pre-check: consecutive-day dumps should not diverge sharply in line counts."""
+    """Cheap pre-check: consecutive-day dumps should not diverge sharply in line counts.
+
+    Default 10% matches CI ``validate_magelo_delta_date_span.py`` so a real
+    population jump (TLP merge of a few thousand characters) is not treated as
+    a stale previous-dump cache.
+    """
     pairs = (
         (previous_char_file, current_char_file, "character"),
         (previous_inv_file, current_inv_file, "inventory"),
@@ -3382,13 +3388,25 @@ def _dump_diff_looks_inflated(
     """True when dump diff event count is far above delta_daily or manifest median."""
     dump_char_n = _count_meaningful_char_deltas(char_deltas)
     dump_inv_n = _count_inv_event_rows(inv_deltas)
+    new_names = {
+        name for name, row in (char_deltas or {}).items() if row.get("is_new")
+    }
+    if new_names:
+        dump_char_n = _count_meaningful_char_deltas(
+            {k: v for k, v in (char_deltas or {}).items() if k not in new_names}
+        )
+        dump_inv_n = _count_inv_event_rows(
+            {k: v for k, v in (inv_deltas or {}).items() if k not in new_names}
+        )
     if daily_char_n is not None and daily_inv_n is not None:
         if (dump_inv_n > daily_inv_n * 3 and dump_inv_n > daily_inv_n + 500) or (
             dump_char_n > daily_char_n * 3 and dump_char_n > daily_char_n + 500
         ):
             return True
     delta_snapshots_dir = os.path.join(base_dir, "delta_snapshots")
-    total = _estimate_delta_event_total(char_deltas, inv_deltas, date_str)
+    _raw_total, total, _new_events = event_counts_excluding_new_characters(
+        char_deltas, inv_deltas, date_str
+    )
     med = manifest_median_day_total(delta_snapshots_dir, date_str)
     if med is not None and med > 0:
         if total > med * median_factor and total > med + min_excess:
@@ -8940,9 +8958,10 @@ def main():
             baseline = load_master_baseline(delta_snapshots_dir)
         
         # Step 2: Append gear/stat events from day-over-day deltas (dump diff, with daily JSON fallback)
+        char_deltas, inv_deltas = {}, {}
+        corpse_loot_override = set()
         if skip_gear_events:
             print(f"Skipping gear events for {date_str} due to stale _previous cache detection.")
-            char_deltas, inv_deltas = {}, {}
         else:
             print(f"Appending gear events for {date_str} (previous vs current Magelo dumps)...")
             char_deltas, inv_deltas = _resolve_day_over_day_deltas(

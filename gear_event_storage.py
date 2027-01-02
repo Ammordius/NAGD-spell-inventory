@@ -82,6 +82,41 @@ def _manifest_day_total(base_dir: str, date_str: str) -> int | None:
     return int(meta.get("gear") or 0) + int(meta.get("char") or 0)
 
 
+def new_character_names(char_deltas: dict) -> set[str]:
+    """Character names that appear for the first time in this day-over-day diff."""
+    return {
+        name
+        for name, row in (char_deltas or {}).items()
+        if row.get("is_new")
+    }
+
+
+def event_counts_excluding_new_characters(
+    char_deltas: dict,
+    inv_deltas: dict,
+    date_str: str,
+    baseline_date: str | None = None,
+) -> tuple[int, int, int]:
+    """Return (raw_total, comparable_total, new_character_events).
+
+    Population influxes (for example a TLP merge) create a large first-seen
+    inventory dump for brand-new names. Those rows are real, but they should
+    not trip stale-cache inflation guards that compare against typical daily
+    volume for the existing roster.
+    """
+    gear_events, char_events = delta_shape_to_events(
+        char_deltas, inv_deltas, date_str, baseline_date
+    )
+    raw_total = len(gear_events) + len(char_events)
+    newcomers = new_character_names(char_deltas)
+    if not newcomers:
+        return raw_total, raw_total, 0
+    new_events = sum(1 for ev in gear_events if ev.get("c") in newcomers) + sum(
+        1 for ev in char_events if ev.get("c") in newcomers
+    )
+    return raw_total, raw_total - new_events, new_events
+
+
 def guard_gear_event_write(
     char_deltas: dict,
     inv_deltas: dict,
@@ -96,35 +131,39 @@ def guard_gear_event_write(
     allow_empty_rewrite: bool = False,
 ) -> None:
     """Refuse writes that look like stale-cache inflation or accidental empty rewrites."""
-    gear_events, char_events = delta_shape_to_events(
+    raw_total, compare_total, new_events = event_counts_excluding_new_characters(
         char_deltas, inv_deltas, date_str, baseline_date
     )
-    total = len(gear_events) + len(char_events)
     existing = _manifest_day_total(base_dir, date_str)
     if existing and existing > 0:
-        if total > existing * median_factor and total > existing + min_excess:
+        if raw_total > existing * median_factor and raw_total > existing + min_excess:
             raise GearEventInflationError(
-                f"Refusing gear-event rewrite for {date_str}: estimated {total} events "
-                f"vs existing manifest {existing} ({total / existing:.1f}x). "
+                f"Refusing gear-event rewrite for {date_str}: estimated {raw_total} events "
+                f"vs existing manifest {existing} ({raw_total / existing:.1f}x). "
                 "Keeping prior shard; check Magelo _previous cache alignment."
             )
         if (
             not allow_empty_rewrite
             and existing >= deflation_min_existing
-            and total < existing * deflation_ratio
+            and raw_total < existing * deflation_ratio
         ):
             raise GearEventDeflationError(
-                f"Refusing gear-event rewrite for {date_str}: estimated {total} events "
-                f"vs existing manifest {existing} ({total / existing:.2f}x). "
+                f"Refusing gear-event rewrite for {date_str}: estimated {raw_total} events "
+                f"vs existing manifest {existing} ({raw_total / existing:.2f}x). "
                 "Keeping prior shard (identical dumps must leave shards alone, not clear the day)."
             )
     med = manifest_median_day_total(base_dir, date_str)
     if med is None or med <= 0:
         return
-    if total > med * median_factor and total > med + min_excess:
+    if compare_total > med * median_factor and compare_total > med + min_excess:
+        extra = (
+            f" ({new_events} events from new characters excluded)"
+            if new_events
+            else ""
+        )
         raise GearEventInflationError(
-            f"Refusing gear-event write for {date_str}: estimated {total} events "
-            f"vs recent manifest median {med:.0f} ({total / med:.1f}x). "
+            f"Refusing gear-event write for {date_str}: estimated {compare_total} events "
+            f"vs recent manifest median {med:.0f} ({compare_total / med:.1f}x){extra}. "
             "Check Magelo _previous cache alignment or dump date span."
         )
 
@@ -319,7 +358,18 @@ def append_day_events_from_deltas(
     gear_count = _append_shard_events(
         base_dir, date_str, gear_events, char_events, unique_tracked_ids=unique_tracked_ids
     )
-    _update_manifest(base_dir, date_str, baseline_date, gear_count, len(char_events))
+    _raw_total, _compare_total, new_events = event_counts_excluding_new_characters(
+        char_deltas, inv_deltas, date_str, baseline_date
+    )
+    _update_manifest(
+        base_dir,
+        date_str,
+        baseline_date,
+        gear_count,
+        len(char_events),
+        new_characters=len(new_character_names(char_deltas)),
+        new_character_events=new_events,
+    )
     return gear_count, len(char_events)
 
 
@@ -406,6 +456,9 @@ def _update_manifest(
     baseline_date: str | None,
     gear_count: int,
     char_count: int,
+    *,
+    new_characters: int = 0,
+    new_character_events: int = 0,
 ) -> None:
     path = _manifest_path(base_dir)
     manifest: dict = {"version": 1, "days": {}, "eras": []}
@@ -415,12 +468,16 @@ def _update_manifest(
     manifest.setdefault("version", 1)
     manifest.setdefault("days", {})
     manifest.setdefault("eras", [])
-    manifest["days"][date_str] = {
+    day_meta = {
         "gear": gear_count,
         "char": char_count,
         "baseline_date": baseline_date,
         "updated": datetime.now().isoformat(),
     }
+    if new_characters:
+        day_meta["new_characters"] = int(new_characters)
+        day_meta["new_character_events"] = int(new_character_events)
+    manifest["days"][date_str] = day_meta
     if baseline_date:
         eras = manifest["eras"]
         if not eras or eras[-1].get("baseline_date") != baseline_date:

@@ -74,6 +74,19 @@ class TestAuditGearEventsScoping(unittest.TestCase):
         wipe = [i for i in issues if "2026-07-08" in i and "empty rewrite wipe" in i]
         self.assertEqual(len(wipe), 1)
 
+    def test_new_character_influx_not_flagged_as_inflation(self):
+        days = {f"2026-07-0{i}": {"gear": 100, "char": 0} for i in range(1, 8)}
+        days["2026-07-08"] = {
+            "gear": 50000,
+            "char": 300,
+            "new_characters": 300,
+            "new_character_events": 50200,
+        }
+        _write_minimal_gear_tree(self.base, days)
+        issues = audit(self.base, "2026-07-01", anomaly_median_factor=5.0)
+        inflated = [i for i in issues if "2026-07-08" in i]
+        self.assertEqual(inflated, [])
+
     def test_known_empty_non_newest_day_not_flagged_as_wipe(self):
         days = {f"2026-07-0{i}": {"gear": 800, "char": 50} for i in range(1, 8)}
         days["2026-07-04"] = {"gear": 0, "char": 0}  # middle empty day

@@ -77,10 +77,13 @@ def audit(base_dir: Path, min_events_after: str | None, *, anomaly_median_factor
                     issues.append(f"no gear events for {d}")
 
     day_counts: list[tuple[str, int]] = []
+    comparable_counts: dict[str, int] = {}
     for d in sorted(days_meta.keys()):
         meta = days_meta[d] or {}
         total = int(meta.get("gear") or 0) + int(meta.get("char") or 0)
         day_counts.append((d, total))
+        new_events = int(meta.get("new_character_events") or 0)
+        comparable_counts[d] = max(total - new_events, 0)
 
     # Flag newest-day wipe: manifest 0 while recent neighbors are healthy.
     if day_counts:
@@ -102,16 +105,18 @@ def audit(base_dir: Path, min_events_after: str | None, *, anomaly_median_factor
     if len(day_counts) >= 7:
         import statistics
 
-        vals = [c for _, c in day_counts]
+        vals = [comparable_counts[d] for d, _total in day_counts]
         med = statistics.median(vals)
         if med > 0:
             for d, total in day_counts:
                 if min_events_after and d < min_events_after:
                     continue
-                if total > med * anomaly_median_factor:
+                comparable = comparable_counts[d]
+                if comparable > med * anomaly_median_factor:
                     issues.append(
-                        f"{d}: {total} events vs manifest median {med:.0f} "
-                        f"({total / med:.1f}x; possible backfill inflation)"
+                        f"{d}: {comparable} comparable events "
+                        f"(raw {total}) vs manifest median {med:.0f} "
+                        f"({comparable / med:.1f}x; possible backfill inflation)"
                     )
 
     print(f"gear_events: {len(shards)} shards, {total_events} total events, {len(dates)} days in manifest")

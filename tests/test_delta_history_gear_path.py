@@ -22,6 +22,7 @@ from generate_spell_page import (  # noqa: E402
     item_matches_loot_filters,
     normalize_loot_filters,
     _count_meaningful_char_deltas,
+    _dump_line_counts_look_stale,
     _resolve_day_over_day_deltas,
     _warn_if_event_dump_divergence,
 )
@@ -643,6 +644,51 @@ class TestResolveDayOverDayDeltas(unittest.TestCase):
 
 
 class TestDeltaHtmlDumpFirstHelpers(unittest.TestCase):
+    def test_line_count_allows_tlp_scale_population_jump(self):
+        td = tempfile.mkdtemp()
+        prev_char = os.path.join(td, "prev_char.txt")
+        curr_char = os.path.join(td, "curr_char.txt")
+        prev_inv = os.path.join(td, "prev_inv.txt")
+        curr_inv = os.path.join(td, "curr_inv.txt")
+        # Same ratios as the 2027-01-01 TLP dump jump, scaled down for unit speed:
+        # characters 39207 -> 41981 (~6.6%), inventory 1756860 -> 1852534 (~5.2%).
+        with open(prev_char, "w", encoding="utf-8") as f:
+            f.write("header\n")
+            f.writelines(f"c{i}\n" for i in range(3920))
+        with open(curr_char, "w", encoding="utf-8") as f:
+            f.write("header\n")
+            f.writelines(f"c{i}\n" for i in range(4198))
+        with open(prev_inv, "w", encoding="utf-8") as f:
+            f.write("header\n")
+            f.writelines("row\n" for _ in range(1757))
+        with open(curr_inv, "w", encoding="utf-8") as f:
+            f.write("header\n")
+            f.writelines("row\n" for _ in range(1853))
+        stale, reason = _dump_line_counts_look_stale(prev_char, prev_inv, curr_char, curr_inv)
+        self.assertFalse(stale, reason)
+
+    def test_line_count_still_flags_quarter_scale_mismatch(self):
+        td = tempfile.mkdtemp()
+        prev_char = os.path.join(td, "prev_char.txt")
+        curr_char = os.path.join(td, "curr_char.txt")
+        prev_inv = os.path.join(td, "prev_inv.txt")
+        curr_inv = os.path.join(td, "curr_inv.txt")
+        with open(prev_char, "w", encoding="utf-8") as f:
+            f.write("header\n")
+            f.writelines(f"c{i}\n" for i in range(1000))
+        with open(curr_char, "w", encoding="utf-8") as f:
+            f.write("header\n")
+            f.writelines(f"c{i}\n" for i in range(2000))
+        with open(prev_inv, "w", encoding="utf-8") as f:
+            f.write("header\n")
+            f.writelines("row\n" for _ in range(1000))
+        with open(curr_inv, "w", encoding="utf-8") as f:
+            f.write("header\n")
+            f.writelines("row\n" for _ in range(1000))
+        stale, reason = _dump_line_counts_look_stale(prev_char, prev_inv, curr_char, curr_inv)
+        self.assertTrue(stale)
+        self.assertIn("character dump line counts", reason or "")
+
     def test_divergence_warning_threshold(self):
         dump_char = {"A": {"aa_total_change": 1}}
         event_char = {f"C{i}": {"aa_total_change": 100} for i in range(600)}
